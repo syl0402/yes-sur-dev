@@ -14,9 +14,11 @@ import Animated, {
   withSequence,
   withTiming,
 } from "react-native-reanimated";
+import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
 import { Text } from "@/components/ui/Text";
 import { colors, radius } from "@/constants/theme";
+import { canDrawSvg } from "@/lib/nativeFeatures";
 
 const WIDTH = 200;
 const HEIGHT = 236;
@@ -95,8 +97,25 @@ function PickCard() {
   );
 }
 
-// 위·아래 흐리게 (파란 바탕색 띠를 겹친다)
+// 위·아래 흐리게: 파란 바탕색이 점점 투명해지는 그라데이션 (2026-11-23 안드로이드에서 띠 4줄이 줄무늬로 보여 바꿈)
+// 그림 부품(svg)이 없는 옛 앱만 예전처럼 띠를 겹친다
 function Fade({ top }: { top?: boolean }) {
+  const id = top ? "chatFadeTop" : "chatFadeBottom";
+  if (canDrawSvg) {
+    return (
+      <View pointerEvents="none" style={[styles.fade, top ? styles.fadeTop : styles.fadeBottom]}>
+        <Svg width="100%" height="100%">
+          <Defs>
+            <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={colors.primary} stopOpacity={top ? 1 : 0} />
+              <Stop offset="1" stopColor={colors.primary} stopOpacity={top ? 0 : 1} />
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
+        </Svg>
+      </View>
+    );
+  }
   const bands = [0.85, 0.6, 0.35, 0.15];
   return (
     <View pointerEvents="none" style={[styles.fade, top ? styles.fadeTop : styles.fadeBottom]}>
