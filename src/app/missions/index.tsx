@@ -201,9 +201,14 @@ export default function Missions() {
               <Text style={styles.bigTitle}>
                 <Text style={styles.bigTitleLime}>14일</Text> 웰컴 미션
               </Text>
-              <Text style={styles.daysLeft}>
-                {beforeStart ? "미션 시작까지" : "미션 종료까지"} <Text style={styles.daysLeftPill}> {daysLeft}일 </Text> 남았어요!
-              </Text>
+              {/* 14일이 지나도 남은 미션은 할 수 있다 (2026-11-29) */}
+              {!!data && data.today_day > MISSION_DAYS ? (
+                <Text style={styles.daysLeft}>기간이 지나도 남은 미션을 할 수 있어요!</Text>
+              ) : (
+                <Text style={styles.daysLeft}>
+                  {beforeStart ? "미션 시작까지" : "미션 종료까지"} <Text style={styles.daysLeftPill}> {daysLeft}일 </Text> 남았어요!
+                </Text>
+              )}
             </View>
 
             <Animated.View entering={FadeInUp.delay(200).duration(450)} style={styles.statusCard}>

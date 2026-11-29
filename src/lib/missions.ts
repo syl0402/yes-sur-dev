@@ -73,16 +73,31 @@ export async function fetchMyMissions(): Promise<MyMissions | null> {
   return data as MyMissions;
 }
 
-// 미션 기간 중인지: 14일이 안 지났고 아직 다 받지 않음
+// 14일이 지난 뒤에도 남은 미션을 할 수 있게 홈에 보여 주는 기간 (2026-11-29: 최종 피드백 설문이 늦게 열려서.
+// 서버는 기간 제한 없이 보상을 준다. 화면 표시 기간이라 point_rules가 아닌 여기서 정한다)
+export const MISSION_EXTRA_DAYS = 14;
+
+// 미션을 홈에 보여 줄지: 14일 + 추가 기간 안이고 아직 다 받지 않음
 export function isMissionActive(m: MyMissions | null): boolean {
   if (!m || m.missions.length === 0) return false;
-  if (m.today_day > MISSION_DAYS) return false;
+  if (m.today_day > MISSION_DAYS + MISSION_EXTRA_DAYS) return false;
   return m.missions.some((x) => x.status !== "done");
+}
+
+// 14일이 지났는지 (남은 미션만 하는 기간)
+export function isMissionOver(m: MyMissions): boolean {
+  return m.today_day > MISSION_DAYS;
 }
 
 // 오늘 열린 미션 (오늘 일차의 미션)
 export function todayMission(m: MyMissions): Mission | undefined {
   return m.missions.find((x) => x.day === m.today_day);
+}
+
+// 홈 카드에 보여 줄 미션: 기간 중이면 오늘 미션, 14일이 지났으면 가장 앞의 남은 미션
+export function bannerMission(m: MyMissions): Mission | undefined {
+  if (!isMissionOver(m)) return todayMission(m);
+  return m.missions.find((x) => x.status !== "done");
 }
 
 export function doneCount(m: MyMissions): number {

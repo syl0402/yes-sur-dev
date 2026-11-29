@@ -24,6 +24,7 @@ import {
   fetchMyMissions,
   setPendingStamp,
   isMissionActive,
+  isMissionOver,
   isMissionOffToday,
 } from "@/lib/missions";
 import { hasSeenOnboarding, markOnboardingSeen } from "@/lib/onboarding";
@@ -119,6 +120,8 @@ async function fetchHome(): Promise<HomeData> {
 // 띄웠으면 true (그러면 자동 지급은 미션 화면이 한다)
 async function maybeOpenMissions(d: HomeData): Promise<boolean> {
   if (!d.missions || missionShownThisLaunch) return false;
+  // 14일이 지난 뒤에는 받을 보상이 있을 때만 띄운다 (매번 전체 화면으로 뜨지 않게, 2026-11-29)
+  if (isMissionOver(d.missions) && !d.missions.missions.some((m) => m.status === "ready")) return false;
   const { data: auth } = await supabase.auth.getUser();
   const uid = auth.user?.id;
   if (!uid || !hasSeenOnboarding(uid) || isMissionOffToday(uid)) return false;

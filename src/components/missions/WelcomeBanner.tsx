@@ -22,14 +22,16 @@ import { Text } from "@/components/ui/Text";
 import { missionIcons } from "@/constants/icons";
 import { colors, fontSize, radius, spacing } from "@/constants/theme";
 import { formatPoints } from "@/lib/format";
-import { MISSION_DAYS, type MyMissions, doneCount, todayMission } from "@/lib/missions";
+import { MISSION_DAYS, type MyMissions, bannerMission, doneCount, isMissionOver } from "@/lib/missions";
 
 const GRAD = require("../../../assets/images/characters/study.png");
 
 export default function WelcomeBanner({ missions }: { missions: MyMissions }) {
-  const today = todayMission(missions);
+  const today = bannerMission(missions);
   if (!today) return null;
   const todayDone = today.status === "done";
+  // 14일이 지난 뒤: "오늘" 대신 남은 미션 (2026-11-29)
+  const over = isMissionOver(missions);
   const done = doneCount(missions);
 
   return (
@@ -55,8 +57,10 @@ export default function WelcomeBanner({ missions }: { missions: MyMissions }) {
             ) : (
               <>
                 <View style={styles.eyebrowRow}>
-                  <Text style={styles.eyebrow}>웰컴 미션 DAY {today.day}</Text>
-                  <TodayBadge />
+                  <Text style={styles.eyebrow}>
+                    {over ? `웰컴 미션 · 남은 미션 DAY ${today.day}` : `웰컴 미션 DAY ${today.day}`}
+                  </Text>
+                  {!over && <TodayBadge />}
                 </View>
                 <Text style={styles.title} numberOfLines={1}>
                   {today.title}
