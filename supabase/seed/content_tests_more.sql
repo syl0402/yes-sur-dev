@@ -1,5 +1,5 @@
 -- 유형 테스트 2개 추가: 여행 스타일 · 연말 유형 (2026-12-01, content_first.sql 다음에 한 번만 실행)
--- TODO(임시): 질문·유형 문구는 Claude 초안 · 기획팀이 다듬으면 교체 · docs/content/콘텐츠-확장-기획.md
+-- 문구: Claude 초안을 그대로 쓰기로 함 (2026-12-01 사용자 결정, 테스트 기간이라)
 -- 캐릭터: 앱에 있는 그림 이름 (cheer, study, chef, phone, question, coin, headset)
 
 create or replace function pg_temp.add_test(p_title text, p_desc text, p_emoji text, p_season text, p_sort integer,
