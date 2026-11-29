@@ -1,70 +1,179 @@
-// ys-153 나의 옛썰 · F-703 (2026-12-02 콘텐츠 확장 4단계: 배지 모음. 5단계에 9칸 카드가 이 화면 위에 들어간다)
-// 받은 배지는 색, 못 받은 배지는 회색 + 진행(21/30). 학기 칭호는 보여 주지 않는다 (학기 결산에서 공개)
+// ys-153 나의 옛썰 · F-703·F-704 (2026-12-02 배지 모음 · 2026-12-03 9칸 카드: 자동 추천 + 칸 바꾸기 + 공유)
+// 카드 = "내가 보여 주고 싶은 나". 학기 칭호·소수 의견 %는 보여 주지 않는다 (학기 결산에서 공개)
 import { Stack, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Switch, useWindowDimensions, View } from "react-native";
 
+import CardPicker from "@/components/myCard/CardPicker";
+import CardTile from "@/components/myCard/CardTile";
+import { type MyCardShare, ShareMyCard } from "@/components/share/CommunityShareCards";
+import SharePreviewSheet from "@/components/share/SharePreviewSheet";
+import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import { Text } from "@/components/ui/Text";
 import { colors, fontSize, radius, spacing } from "@/constants/theme";
 import { fetchMyBadges, type MyBadge } from "@/lib/badges";
+import { errorMessage } from "@/lib/errors";
+import { buildCard, fetchMyCard, type LibraryItem, setCardSlot } from "@/lib/myCard";
+import { showNotice } from "@/lib/notice";
+import { supabase } from "@/lib/supabase";
+
+const GAP = 8;
+const MAX_WIDTH = 430;
+// 빈칸에 보여 줄 "다음에 할 것"
+const EMPTY_HINTS = ["빙고 하기", "테스트 하기", "월드컵 하기", "투표하기"];
 
 export default function MyYessur() {
+  const { width } = useWindowDimensions();
   // undefined = 불러오는 중
   const [badges, setBadges] = useState<MyBadge[] | undefined>(undefined);
+  const [library, setLibrary] = useState<LibraryItem[] | undefined>(undefined);
+  const [picks, setPicks] = useState<{ slot: number; key: string }[]>([]);
+  // 칸 바꾸기 창을 연 칸 번호
+  const [editing, setEditing] = useState<number | null>(null);
+  const [sharing, setSharing] = useState(false);
+  const [withName, setWithName] = useState(true);
+  const [me, setMe] = useState<{ nickname: string | null; school: string | null }>({ nickname: null, school: null });
+
+  const load = useCallback(async () => {
+    const [b, card, { data: p }] = await Promise.all([
+      fetchMyBadges().catch(() => []),
+      fetchMyCard().catch(() => ({ library: [], picks: [] })),
+      supabase.from("profiles").select("nickname, universities(name)").maybeSingle(),
+    ]);
+    setBadges(b);
+    setLibrary(card.library);
+    setPicks(card.picks);
+    const uni = p?.universities as { name: string } | { name: string }[] | null | undefined;
+    setMe({ nickname: p?.nickname ?? null, school: (Array.isArray(uni) ? uni[0]?.name : uni?.name) ?? null });
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
-      fetchMyBadges()
-        .then(setBadges)
-        .catch(() => setBadges([]));
-    }, []),
+      load();
+    }, [load]),
   );
 
+  const slots = library ? buildCard(library, picks) : [];
+  const inCard = new Set(slots.map((s) => s.item?.key).filter((k): k is string => !!k));
+  const boardWidth = Math.min(width, MAX_WIDTH) - spacing.md * 4;
+  const tile = (boardWidth - GAP * 2) / 3;
   const earned = badges?.filter((b) => b.earned_at).length ?? 0;
 
+  const pick = async (key: string | null) => {
+    if (editing === null) return;
+    const slot = editing;
+    setEditing(null);
+    try {
+      await setCardSlot(slot, key);
+      await load();
+    } catch (e) {
+      showNotice("칸을 바꾸지 못했어요", errorMessage(e as Error));
+    }
+  };
+
+  const share: MyCardShare = {
+    title: `요즘의 ${withName && me.nickname ? me.nickname : "나"}`,
+    tiles: slots.map((s) =>
+      s.item ? { label: s.item.label, name: s.item.name, emoji: s.item.emoji, character: s.item.character, kind: s.item.kind } : null,
+    ),
+    who: [withName ? me.nickname : null, me.school].filter(Boolean).join(" · "),
+  };
+
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.container}>
+    <View style={styles.screen}>
       <Stack.Screen options={{ title: "나의 옛썰" }} />
-
-      <View style={styles.secret}>
-        <Text style={styles.secretTitle}>🔒 이번 학기의 나는 어떤 사람일까?</Text>
-        <Text style={styles.secretText}>투표와 선택이 쌓이고 있어요. 학기 칭호는 학기말 결산에서 공개해요.</Text>
-      </View>
-
-      <Card style={styles.card}>
-        <View style={styles.head}>
-          <Text style={styles.title}>배지</Text>
-          {badges && (
-            <Text style={styles.count}>
-              <Text style={styles.countStrong}>{earned}</Text> / {badges.length}
-            </Text>
-          )}
-        </View>
-        {badges === undefined ? (
-          <ActivityIndicator color={colors.primary} />
-        ) : (
-          <View style={styles.grid}>
-            {badges.map((b) => {
-              const got = !!b.earned_at;
-              return (
-                <View key={b.code} style={[styles.badge, got && styles.badgeOn]}>
-                  <View style={[styles.medal, got && styles.medalOn]}>
-                    <Text style={[styles.emoji, !got && styles.emojiOff]}>{b.emoji}</Text>
-                  </View>
-                  <Text style={[styles.name, !got && styles.nameOff]} numberOfLines={2}>
-                    {b.name}
-                  </Text>
-                  <Text style={styles.desc} numberOfLines={2}>
-                    {got ? b.description : `${b.count} / ${b.target}`}
-                  </Text>
-                </View>
-              );
-            })}
+      <ScrollView contentContainerStyle={styles.container}>
+        {/* 9칸 카드 */}
+        <View style={styles.card}>
+          <View style={styles.cardHead}>
+            <Text style={styles.cardTitle}>MY YES SUR</Text>
+            <Text style={styles.cardSub}>{picks.length > 0 ? "칸을 눌러 바꿀 수 있어요" : "자동 추천으로 채웠어요 · 칸을 눌러 바꾸기"}</Text>
           </View>
-        )}
-      </Card>
-    </ScrollView>
+          {library === undefined ? (
+            <ActivityIndicator color={colors.onPrimary} style={styles.loading} />
+          ) : (
+            <View style={[styles.grid, { width: boardWidth }]}>
+              {slots.map((s, i) => (
+                <CardTile
+                  key={i}
+                  item={s.item}
+                  size={tile}
+                  emptyLabel={EMPTY_HINTS[i % EMPTY_HINTS.length]}
+                  onPress={() => setEditing(i)}
+                />
+              ))}
+            </View>
+          )}
+          <Text style={styles.secret}>🔒 이번 학기 칭호는 학기말 결산에서 공개해요</Text>
+        </View>
+
+        <View style={styles.nameRow}>
+          <Text style={styles.nameLabel}>공유 이미지에 닉네임 넣기</Text>
+          <Switch
+            value={withName}
+            onValueChange={setWithName}
+            trackColor={{ true: colors.primary, false: colors.border }}
+            thumbColor={colors.surface}
+          />
+        </View>
+        <Button title="카드 공유" onPress={() => setSharing(true)} disabled={!library} />
+
+        {/* 배지 */}
+        <Card style={styles.badgeCard}>
+          <View style={styles.badgeHead}>
+            <Text style={styles.badgeTitle}>배지</Text>
+            {badges && (
+              <Text style={styles.count}>
+                <Text style={styles.countStrong}>{earned}</Text> / {badges.length}
+              </Text>
+            )}
+          </View>
+          {badges === undefined ? (
+            <ActivityIndicator color={colors.primary} />
+          ) : (
+            <View style={styles.badgeGrid}>
+              {badges.map((b) => {
+                const got = !!b.earned_at;
+                return (
+                  <View key={b.code} style={[styles.badge, got && styles.badgeOn]}>
+                    <View style={[styles.medal, got && styles.medalOn]}>
+                      <Text style={[styles.emoji, !got && styles.emojiOff]}>{b.emoji}</Text>
+                    </View>
+                    <Text style={[styles.name, !got && styles.nameOff]} numberOfLines={2}>
+                      {b.name}
+                    </Text>
+                    <Text style={styles.desc} numberOfLines={2}>
+                      {got ? b.description : `${b.count} / ${b.target}`}
+                    </Text>
+                  </View>
+                );
+              })}
+            </View>
+          )}
+        </Card>
+      </ScrollView>
+
+      {editing !== null && library && (
+        <CardPicker
+          slot={editing}
+          library={library}
+          inCard={inCard}
+          currentKey={slots[editing]?.item?.key ?? null}
+          picked={slots[editing]?.picked ?? false}
+          onPick={pick}
+          onClose={() => setEditing(null)}
+        />
+      )}
+      {sharing && (
+        <SharePreviewSheet
+          shape="story"
+          kind="content"
+          renderCard={(w, ref) => <ShareMyCard ref={ref} width={w} data={share} />}
+          onClose={() => setSharing(false)}
+        />
+      )}
+    </View>
   );
 }
 
@@ -78,31 +187,58 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingBottom: spacing.xl,
   },
-  secret: {
-    gap: 4,
+  card: {
+    alignItems: "center",
+    gap: spacing.md,
     padding: spacing.md,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
     backgroundColor: colors.primaryDeep,
   },
-  secretTitle: {
-    fontSize: fontSize.label,
-    fontWeight: "800",
+  cardHead: {
+    alignSelf: "stretch",
+    gap: 2,
+  },
+  cardTitle: {
+    fontSize: fontSize.body,
+    fontWeight: "900",
     color: colors.onPrimary,
   },
-  secretText: {
+  cardSub: {
     fontSize: fontSize.small,
-    lineHeight: 19,
     color: colors.onPrimaryMuted,
   },
-  card: {
+  loading: {
+    marginVertical: spacing.xl,
+  },
+  grid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: GAP,
+  },
+  secret: {
+    alignSelf: "stretch",
+    fontSize: fontSize.caption,
+    color: colors.onPrimaryMuted,
+  },
+  nameRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: spacing.xs,
+  },
+  nameLabel: {
+    fontSize: fontSize.label,
+    color: colors.textStrong,
+  },
+  badgeCard: {
     gap: spacing.md,
   },
-  head: {
+  badgeHead: {
     flexDirection: "row",
     alignItems: "baseline",
     justifyContent: "space-between",
   },
-  title: {
+  badgeTitle: {
     fontSize: fontSize.subtitle,
     fontWeight: "800",
     color: colors.text,
@@ -115,7 +251,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     color: colors.primary,
   },
-  grid: {
+  badgeGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: spacing.sm,

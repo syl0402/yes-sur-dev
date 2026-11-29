@@ -882,3 +882,61 @@ export function ShareTest({ ref, width, data }: { ref?: ViewRef; width: number; 
     </Frame>
   );
 }
+
+// ---------- 나의 옛썰 카드 (2026-12-03 콘텐츠 확장 5단계) ----------
+// 스토리 세로형: "요즘의 ○○" · 9칸 (빈칸은 옅게) · 닉네임(선택)·학교. 칭호·소수 의견 %는 넣지 않는다 (학기 결산 전용)
+export type MyCardShare = {
+  title: string;
+  tiles: ({ label: string; name: string; emoji: string | null; character: string | null; kind: string } | null)[];
+  who: string;
+};
+
+export function ShareMyCard({ ref, width, data }: { ref?: ViewRef; width: number; data: MyCardShare }) {
+  const k = width / BASE;
+  const board = (BASE - 80) * k;
+  const gap = 10 * k;
+  const cell = (board - gap * 2) / 3;
+  return (
+    <Frame ref={ref} width={width} story tagline="너의 9칸은? 옛썰에서 만들어 봐" cheerSize={110}>
+      <TopLine k={k} label="MY YES SUR" />
+      <Question k={k} text={data.title} size={40} />
+      <View style={{ marginTop: 28 * k, width: board, flexDirection: "row", flexWrap: "wrap", gap }}>
+        {data.tiles.map((t, i) => (
+          <View
+            key={i}
+            style={{
+              width: cell,
+              height: cell,
+              borderRadius: 18 * k,
+              alignItems: "center",
+              justifyContent: "center",
+              padding: 8 * k,
+              gap: 4 * k,
+              backgroundColor: !t ? WHITE_14 : t.kind === "content" ? colors.primarySoft : t.kind === "badge" ? colors.accentSoft : colors.onPrimary,
+            }}
+          >
+            {t && (
+              <>
+                <Text style={{ fontSize: 12 * k, fontWeight: "700", color: colors.textMuted }} numberOfLines={1}>
+                  {t.label}
+                </Text>
+                {t.kind === "content" ? (
+                  <Image source={characterImage(t.character)} style={{ width: 56 * k, height: 56 * k }} contentFit="contain" />
+                ) : (
+                  <Text style={{ fontSize: 38 * k, lineHeight: 48 * k }}>{t.emoji ?? "⭐"}</Text>
+                )}
+                <Text
+                  style={{ fontSize: 15 * k, lineHeight: 19 * k, fontWeight: "900", color: colors.text, textAlign: "center" }}
+                  numberOfLines={2}
+                >
+                  {t.name}
+                </Text>
+              </>
+            )}
+          </View>
+        ))}
+      </View>
+      <Text style={{ marginTop: 18 * k, fontSize: 16 * k, fontWeight: "700", color: colors.primarySoft }}>{data.who}</Text>
+    </Frame>
+  );
+}
