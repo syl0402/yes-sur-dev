@@ -1,9 +1,10 @@
-// ys-140 커뮤니티 · F-601 (맨 위 배너: 오늘의 질문 + 이미지 배너 2026-11-10 · 🔥 HOT 롤링(펼치면 HOT TOP·학교 대항전) + 글: 밸런스 · 나만 그래? · 골라 줘 · 설문 홍보)
+// ys-140 커뮤니티 · F-601·F-701 (2026-11-30 [테스트·빙고] 탭 · 맨 위 배너: 오늘의 질문 + 이미지 배너 2026-11-10 · 🔥 HOT 롤링(펼치면 HOT TOP·학교 대항전) + 글: 밸런스 · 나만 그래? · 골라 줘 · 설문 홍보)
 import { router, useFocusEffect } from "expo-router";
 import { Fragment, useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
 import CommunityBanner from "@/components/community/CommunityBanner";
+import ContentCard from "@/components/community/ContentCard";
 import PostCard from "@/components/community/PostCard";
 import TrendingTicker from "@/components/community/TrendingTicker";
 import WorldcupCard from "@/components/community/WorldcupCard";
@@ -14,19 +15,22 @@ import SelectButton from "@/components/ui/SelectButton";
 import TextTabs from "@/components/ui/TextTabs";
 import { colors, spacing } from "@/constants/theme";
 import { fetchHot, type HotItem, POST_SORT_OPTIONS, type Post, type PostSort } from "@/lib/community";
+import { type ContentItem, fetchContents } from "@/lib/contents";
 import { supabase } from "@/lib/supabase";
 import type { WorldcupItem } from "@/lib/worldcup";
 
 // 분류 4개 (2026-11-09 팀 피드백: 6개는 많아 보임). 투표 = 밸런스·나만 그래?·골라 줘 (종류는 글 쓸 때 고르고 카드에 표시)
 // 월드컵은 글이 아니라 따로 불러온다
 // 2026-11-16 일반 글 탭 추가 (투표 탭은 밸런스·나만 그래?·골라 줘만)
-type KindFilter = "all" | "vote" | "free" | "worldcup" | "promo";
+// 2026-11-30 테스트·빙고 탭 추가 (콘텐츠 확장, 월드컵처럼 정규 콘텐츠). 탭이 6개라 가로로 넘기게 (fill 끔)
+type KindFilter = "all" | "vote" | "free" | "worldcup" | "content" | "promo";
 
 const KIND_FILTERS: { value: KindFilter; label: string }[] = [
   { value: "all", label: "전체" },
   { value: "vote", label: "투표" },
   { value: "free", label: "일반 글" },
   { value: "worldcup", label: "월드컵" },
+  { value: "content", label: "테스트·빙고" },
   { value: "promo", label: "설문 홍보" },
 ];
 
@@ -39,6 +43,7 @@ const HOT_REFRESH_MS = 30000;
 export default function Community() {
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [worldcups, setWorldcups] = useState<WorldcupItem[] | null>(null);
+  const [contents, setContents] = useState<ContentItem[] | null>(null);
   const [kind, setKind] = useState<KindFilter>("all");
   // 기본은 최신순 (2026-11-10 피드백: 글이 적은 초기엔 새 글이 먼저 보이는 게 자연스러움)
   const [sort, setSort] = useState<PostSort>("latest");
@@ -48,6 +53,10 @@ export default function Community() {
   const [refreshKey, setRefreshKey] = useState(0);
 
   const load = useCallback(async () => {
+    if (kind === "content") {
+      setContents(await fetchContents().catch(() => []));
+      return;
+    }
     if (kind === "worldcup") {
       const { data } = await supabase.rpc("get_worldcups");
       setWorldcups((data as WorldcupItem[] | null) ?? []);
@@ -122,14 +131,22 @@ export default function Community() {
         {kind === "all" && <TrendingTicker items={hot} />}
 
         {/* 종류: 글자 탭 / 정렬: 선택 버튼 (2026-11-02 정리) */}
-        <TextTabs options={KIND_FILTERS} value={kind} onChange={setKind} fill />
-        {kind !== "worldcup" && (
+        <TextTabs options={KIND_FILTERS} value={kind} onChange={setKind} />
+        {kind !== "worldcup" && kind !== "content" && (
           <View style={styles.filters}>
             <SelectButton title="정렬" options={POST_SORT_OPTIONS} value={sort} onChange={setSort} />
           </View>
         )}
 
-        {kind === "worldcup" ? (
+        {kind === "content" ? (
+          contents === null ? (
+            <ActivityIndicator color={colors.primary} style={styles.loading} />
+          ) : contents.length === 0 ? (
+            <EmptyState title="아직 테스트·빙고가 없어요" message="곧 새 콘텐츠가 열려요." emoji="📋" />
+          ) : (
+            contents.map((c) => <ContentCard key={c.id} item={c} />)
+          )
+        ) : kind === "worldcup" ? (
           worldcups === null ? (
             <ActivityIndicator color={colors.primary} style={styles.loading} />
           ) : worldcups.length === 0 ? (

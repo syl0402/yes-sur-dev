@@ -13,7 +13,7 @@ export const SHARE_WIDTH = 1080;
 export type ShareShape = "square" | "story";
 
 // 어떤 결과 카드인지 (웰컴 미션 "결과 카드 공유해 보기" 기록용, 서버 log_share)
-export type ShareKind = "hub" | "balance" | "pick" | "worldcup" | "daily";
+export type ShareKind = "hub" | "balance" | "pick" | "worldcup" | "daily" | "content";
 
 export async function shareViewAsImage(
   ref: RefObject<ComponentRef<typeof View> | null>,

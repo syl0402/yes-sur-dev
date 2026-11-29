@@ -9,6 +9,7 @@ import DailyPopup from "@/components/DailyPopup";
 import HomeHotVotes from "@/components/HomeHotVotes";
 import MissionComplete, { type Claimed } from "@/components/missions/MissionComplete";
 import WelcomeBanner from "@/components/missions/WelcomeBanner";
+import HomeContentBanner from "@/components/HomeContentBanner";
 import QuickExplore from "@/components/QuickExplore";
 import SurveyMiniCard from "@/components/SurveyMiniCard";
 import SurveyRowCard, { isClosingSoon } from "@/components/SurveyRowCard";
@@ -215,6 +216,9 @@ export default function Home() {
 
       {/* 웰컴 미션 배너 (미션 기간 학생만) */}
       {data.missions && <WelcomeBanner missions={data.missions} />}
+
+      {/* 새 빙고·테스트 (홈 배너 기간만, 2026-12-01 콘텐츠 확장) */}
+      <HomeContentBanner />
 
       {/* 바로가기 4칸 (단체는 응답하지 않으니 설문 참여 없음) */}
       <View style={styles.shortcuts}>

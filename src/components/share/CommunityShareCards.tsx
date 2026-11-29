@@ -723,3 +723,93 @@ export function ShareOffscreen({ children }: { children: ReactNode }) {
     </View>
   );
 }
+
+// ---------- 현실 빙고 (2026-12-01 콘텐츠 확장) ----------
+// 스토리 세로형: 등급(라임 알약) · 내 빙고판(칸 글자까지, 체크는 흰색 · 완성 줄은 연두) · 칸·줄 · 상위 % · 닉네임(선택)·학교
+// 2026-12-01 사용자 피드백: 칸 안 글자도 보이게 → 판을 폭 가득 키우고 위 문구를 줄임
+export type BingoShare = {
+  label: string;
+  tier: string;
+  n: number;
+  // 칸 문구 (순서대로)
+  cells: string[];
+  // 칸 순서 번호(0부터): 체크한 칸 · 완성된 줄에 든 칸
+  checked: number[];
+  lineCells: number[];
+  score: number;
+  lines: number;
+  // 비교 숫자 (참여가 적으면 없음)
+  topPct?: number;
+  avg?: number;
+  // "민지 · 중앙대" 또는 "중앙대"
+  who: string;
+};
+
+export function ShareBingo({ ref, width, data }: { ref?: ViewRef; width: number; data: BingoShare }) {
+  const k = width / BASE;
+  const board = (BASE - 80) * k;
+  const gap = 8 * k;
+  const cell = (board - gap * (data.n - 1)) / data.n;
+  const checked = new Set(data.checked);
+  const lineCells = new Set(data.lineCells);
+  const textSize = (data.n >= 5 ? 12 : 15) * k;
+  return (
+    <Frame ref={ref} width={width} story tagline="너는 몇 칸? 옛썰에서 해 봐" cheerSize={110}>
+      <TopLine k={k} label={data.label} />
+      <View style={{ marginTop: 18 * k, flexDirection: "row", alignItems: "center", gap: 12 * k }}>
+        <Text style={{ fontSize: 22 * k, fontWeight: "800", color: colors.onPrimary }}>나의 등급</Text>
+        <View style={{ paddingVertical: 8 * k, paddingHorizontal: 20 * k, borderRadius: 999, backgroundColor: colors.accent }}>
+          <Text style={{ fontSize: 30 * k, fontWeight: "900", color: colors.onAccent }}>{data.tier}</Text>
+        </View>
+      </View>
+      <View style={{ marginTop: 24 * k, width: board, flexDirection: "row", flexWrap: "wrap", gap }}>
+        {Array.from({ length: data.n * data.n }, (_, i) => {
+          const line = lineCells.has(i);
+          const on = checked.has(i);
+          return (
+            <View
+              key={i}
+              style={{
+                width: cell,
+                height: cell,
+                borderRadius: 14 * k,
+                alignItems: "center",
+                justifyContent: "center",
+                padding: 6 * k,
+                backgroundColor: line ? colors.accent : on ? colors.onPrimary : WHITE_14,
+              }}
+            >
+              <Text
+                style={{
+                  fontSize: textSize,
+                  lineHeight: textSize * 1.3,
+                  fontWeight: line || on ? "800" : "500",
+                  textAlign: "center",
+                  color: line ? colors.onAccent : on ? colors.primary : colors.primarySoft,
+                }}
+                numberOfLines={3}
+              >
+                {data.cells[i] ?? ""}
+              </Text>
+            </View>
+          );
+        })}
+      </View>
+      <View style={{ marginTop: 20 * k, flexDirection: "row", gap: 12 * k }}>
+        <View style={{ flex: 1, padding: 16 * k, borderRadius: 22 * k, backgroundColor: WHITE_18 }}>
+          <Text style={{ fontSize: 28 * k, fontWeight: "900", color: colors.onPrimary }}>
+            {data.score}칸 · {data.lines}줄
+          </Text>
+          <Text style={{ marginTop: 4 * k, fontSize: 14 * k, color: colors.primarySoft }}>나의 빙고</Text>
+        </View>
+        {data.topPct !== undefined && (
+          <View style={{ flex: 1, padding: 16 * k, borderRadius: 22 * k, backgroundColor: WHITE_18 }}>
+            <Text style={{ fontSize: 28 * k, fontWeight: "900", color: colors.onPrimary }}>상위 {data.topPct}%</Text>
+            <Text style={{ marginTop: 4 * k, fontSize: 14 * k, color: colors.primarySoft }}>옛썰러 평균 {data.avg}칸</Text>
+          </View>
+        )}
+      </View>
+      <Text style={{ marginTop: 14 * k, fontSize: 16 * k, fontWeight: "700", color: colors.primarySoft }}>{data.who}</Text>
+    </Frame>
+  );
+}
