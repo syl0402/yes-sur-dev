@@ -9,6 +9,7 @@ import DailyPopup from "@/components/DailyPopup";
 import HomeHotVotes from "@/components/HomeHotVotes";
 import MissionComplete, { type Claimed } from "@/components/missions/MissionComplete";
 import WelcomeBanner from "@/components/missions/WelcomeBanner";
+import BadgePopup from "@/components/BadgePopup";
 import HomeContentBanner from "@/components/HomeContentBanner";
 import QuickExplore from "@/components/QuickExplore";
 import SurveyMiniCard from "@/components/SurveyMiniCard";
@@ -28,6 +29,7 @@ import {
   isMissionOver,
   isMissionOffToday,
 } from "@/lib/missions";
+import { claimNewBadges, type NewBadge } from "@/lib/badges";
 import { hasSeenOnboarding, markOnboardingSeen } from "@/lib/onboarding";
 import { supabase } from "@/lib/supabase";
 import { type SurveyCard, fetchOpenSurveys, sortSurveys } from "@/lib/surveys";
@@ -135,6 +137,16 @@ export default function Home() {
   const [data, setData] = useState<HomeData | null>(null);
   // 미션을 하고 홈에 돌아왔을 때 자동으로 받은 미션 (완료 팝업, 2026-11-12)
   const [claimed, setClaimed] = useState<{ items: Claimed[]; missions: MyMissions } | null>(null);
+  // 홈에 올 때 새로 받은 배지 (2026-12-02 콘텐츠 확장 4단계)
+  const [newBadges, setNewBadges] = useState<NewBadge[]>([]);
+
+  useFocusEffect(
+    useCallback(() => {
+      claimNewBadges().then((list) => {
+        if (list.length > 0) setNewBadges(list);
+      });
+    }, []),
+  );
 
   // 탭에 돌아올 때마다 새로 불러온다 (응답 후 포인트·목록이 바로 바뀌게)
   useFocusEffect(
@@ -259,6 +271,8 @@ export default function Home() {
       {/* 미션 기간에는 오늘의 질문 팝업 대신 미션 화면 (2026-11-12) */}
       <DailyPopup enabled={!data.missions} onAnswered={() => fetchHome().then(setData)} />
       {claimed && <MissionComplete items={claimed.items} missions={claimed.missions} onDone={() => setClaimed(null)} />}
+      {/* 미션 완료 팝업이 없을 때만 배지 팝업 */}
+      {!claimed && newBadges.length > 0 && <BadgePopup badges={newBadges} onClose={() => setNewBadges([])} />}
 
       <SectionHeader
         title="최신 설문 & 마감 임박"

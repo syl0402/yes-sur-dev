@@ -293,6 +293,18 @@ export default function My() {
         </View>
       )}
 
+      {/* 나의 옛썰: 배지·결과 카드 모음 (2026-12-02 콘텐츠 확장) */}
+      {!data.isOrg && (
+        <Pressable onPress={() => router.push("/my-yessur")} style={({ pressed }) => [styles.myYessur, pressed && styles.pressed]}>
+          <Text style={styles.myYessurEmoji}>🗂️</Text>
+          <View style={styles.myYessurMain}>
+            <Text style={styles.myYessurTitle}>나의 옛썰</Text>
+            <Text style={styles.myYessurSub}>배지와 결과 카드 모아 보기</Text>
+          </View>
+          <AppIcon name={myIcons.forward} size={18} color={colors.onPrimaryMuted} />
+        </Pressable>
+      )}
+
       {/* 친구 초대 배너 (보상은 point_rules) */}
       {!data.isOrg && data.invite && (
         <Pressable onPress={() => router.push("/invite")} style={({ pressed }) => [styles.invite, pressed && styles.pressed]}>
@@ -429,6 +441,31 @@ export default function My() {
 }
 
 const styles = StyleSheet.create({
+  myYessur: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingVertical: spacing.md - 2,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.lg,
+    backgroundColor: colors.primaryDeep,
+  },
+  myYessurEmoji: {
+    fontSize: 22,
+  },
+  myYessurMain: {
+    flex: 1,
+    gap: 2,
+  },
+  myYessurTitle: {
+    fontSize: fontSize.body,
+    fontWeight: "800",
+    color: colors.onPrimary,
+  },
+  myYessurSub: {
+    fontSize: fontSize.small,
+    color: colors.onPrimaryMuted,
+  },
   loading: {
     flex: 1,
     alignItems: "center",
