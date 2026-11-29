@@ -5,7 +5,7 @@
 import { Image } from "expo-image";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Switch, View } from "react-native";
+import { ActivityIndicator, ScrollView, Share, StyleSheet, Switch, View } from "react-native";
 
 import { type BingoShare, ShareBingo, ShareTest, type TestShare } from "@/components/share/CommunityShareCards";
 import SharePreviewSheet from "@/components/share/SharePreviewSheet";
@@ -15,8 +15,16 @@ import Card from "@/components/ui/Card";
 import EmptyState from "@/components/ui/EmptyState";
 import { Text } from "@/components/ui/Text";
 import { colors, fontSize, radius, spacing } from "@/constants/theme";
-import { type ContentResult, bingoLines, characterImage, fetchContent, fetchContentResult } from "@/lib/contents";
+import {
+  type ContentResult,
+  bingoLines,
+  characterImage,
+  contentShareMessage,
+  fetchContent,
+  fetchContentResult,
+} from "@/lib/contents";
 import { formatPoints } from "@/lib/format";
+import { showNotice } from "@/lib/notice";
 import { supabase } from "@/lib/supabase";
 
 export default function ContentResultScreen() {
@@ -103,6 +111,17 @@ export default function ContentResultScreen() {
     topPct: result.hidden ? undefined : result.top_pct,
     avg: result.avg,
     who,
+  };
+
+  // 카톡 등 OS 공유 창으로 문구 + 링크. 웰컴 미션 "결과 카드 공유"로도 센다 (log_share, 1분에 1번)
+  const shareLink = async () => {
+    const message = contentShareMessage(contentId, result);
+    try {
+      await Share.share({ message });
+      supabase.rpc("log_share", { p_kind: "content" }).then(() => undefined);
+    } catch {
+      showNotice("링크를 보내지 못했어요", message);
+    }
   };
 
   return (
@@ -264,6 +283,8 @@ export default function ContentResultScreen() {
             thumbColor={colors.surface}
           />
         </View>
+        {/* 친구에게 링크: 받은 친구는 로그인·가입 뒤 이 콘텐츠로 바로 (2026-12-01) */}
+        <Button title="친구에게 링크 보내기" variant="soft" onPress={shareLink} />
       </ScrollView>
 
       <BottomBar>

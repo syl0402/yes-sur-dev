@@ -2,7 +2,7 @@
 // 꽃가루 · 캐릭터 + "+500P" 튀어나옴 · "닉네임님, 반가워요! 가입 선물로 nP 드렸어요" · 웰컴 미션 1일차 카드 · [첫 미션 하러 가기] → 웰컴 미션 판
 // 금액은 서버 기준 (가입 선물 point_rules welcome · 미션 보상은 get_my_missions)
 import { Image } from "expo-image";
-import { router, Stack } from "expo-router";
+import { type Href, router, Stack } from "expo-router";
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
@@ -23,6 +23,7 @@ import Confetti from "@/components/ui/Confetti";
 import { Text } from "@/components/ui/Text";
 import { colors, fontSize, radius, shadow, spacing } from "@/constants/theme";
 import { formatPoints } from "@/lib/format";
+import { takeReturnTo } from "@/lib/returnTo";
 import { fetchMyMissions, type Mission } from "@/lib/missions";
 import { fetchWelcomePoints } from "@/lib/rules";
 import { supabase } from "@/lib/supabase";
@@ -61,9 +62,12 @@ export default function SignupDone() {
   const enter = (delay: number) => (reduce ? undefined : FadeInUp.delay(delay).duration(450));
 
   // 홈을 먼저 깔고 그 위에 웰컴 미션 판 (14일 길, 뒤로 가면 홈). 미션 기간이 아니면 홈만
+  // 친구가 보낸 빙고·테스트 링크로 가입했으면 미션 대신 그 콘텐츠로 (2026-12-01)
   const start = () => {
+    const to = takeReturnTo();
     router.replace("/home");
-    if (first) router.push("/missions");
+    if (to) router.push(to as Href);
+    else if (first) router.push("/missions");
   };
 
   return (

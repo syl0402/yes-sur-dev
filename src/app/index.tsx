@@ -1,8 +1,8 @@
 // ys-000 첫 화면 · F-101 (로그인 전. 2026-11-14 온보딩 시안 ①: 파란 아치 · 캐릭터 둥실 · 말풍선 대화 · 시작하기 / 로그인)
 // 로그인돼 있으면 홈 탭으로 보낸다 (가입을 마치지 않았거나 승인 전 단체면 useResumeSignup이 알맞은 화면으로 다시 보낸다)
 import { Image } from "expo-image";
-import { Redirect, router, Stack } from "expo-router";
-import { useEffect, useState } from "react";
+import { type Href, Redirect, router, Stack, useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import Animated, {
   Easing,
@@ -22,6 +22,7 @@ import { Text } from "@/components/ui/Text";
 import { colors, fontSize, spacing } from "@/constants/theme";
 import { useSession } from "@/hooks/useSession";
 import { formatPoints } from "@/lib/format";
+import { peekReturnTo, takeReturnTo } from "@/lib/returnTo";
 import { fetchWelcomePoints } from "@/lib/rules";
 
 const CHEER = require("../../assets/images/characters/cheer.png");
@@ -54,9 +55,21 @@ export default function Index() {
   }, [reduce, float]);
   const floatStyle = useAnimatedStyle(() => ({ transform: [{ translateY: float.value }] }));
 
+  // 친구가 보낸 빙고·테스트 링크로 왔다가 로그인했으면: 홈을 깔고 그 위에 그 콘텐츠 (2026-12-01)
+  // 이 화면이 보일 때만 (가입 중 인증 직후처럼 다른 화면 아래 깔려 있을 땐 가입 마지막 화면이 대신 보낸다)
+  useFocusEffect(
+    useCallback(() => {
+      if (!session) return;
+      const to = takeReturnTo();
+      if (!to) return;
+      router.replace("/home");
+      router.push(to as Href);
+    }, [session]),
+  );
+
   // 로그인 상태 확인 중
   if (session === undefined) return null;
-  if (session) return <Redirect href="/home" />;
+  if (session) return peekReturnTo() ? null : <Redirect href="/home" />;
 
   const archH = Math.min(ARCH, screenH * 0.66);
   const enter = (delay: number) => (reduce ? undefined : FadeInUp.delay(delay).duration(500));

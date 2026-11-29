@@ -1,7 +1,8 @@
-import { router, useRootNavigationState, useSegments } from "expo-router";
+import { router, usePathname, useRootNavigationState, useSegments } from "expo-router";
 import { useEffect } from "react";
 
 import { useSession } from "@/hooks/useSession";
+import { saveReturnTo } from "@/lib/returnTo";
 
 // 로그인 없이 볼 수 있는 화면: 첫 화면 · 로그인 · 가입 · 비밀번호 찾기
 const PUBLIC_SEGMENTS = new Set(["login", "signup", "reset"]);
@@ -11,6 +12,7 @@ const PUBLIC_SEGMENTS = new Set(["login", "signup", "reset"]);
 // 앱 맨 바깥(_layout)에서 한 번 부른다
 export function useRequireLogin() {
   const segments = useSegments();
+  const pathname = usePathname();
   const session = useSession();
   // 화면 이동 준비가 끝났는지 (글꼴을 불러오는 동안엔 아직 화면이 없다)
   const navReady = !!useRootNavigationState()?.key;
@@ -20,6 +22,10 @@ export function useRequireLogin() {
 
   useEffect(() => {
     // session undefined = 아직 확인 중
-    if (navReady && session === null && !isPublic) router.replace("/");
-  }, [navReady, session, isPublic]);
+    if (navReady && session === null && !isPublic) {
+      // 친구가 보낸 빙고·테스트 링크면 로그인 뒤 그곳으로 (2026-12-01)
+      saveReturnTo(pathname);
+      router.replace("/");
+    }
+  }, [navReady, session, isPublic, pathname]);
 }
