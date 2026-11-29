@@ -1,9 +1,10 @@
-// ys-151 빙고 하기 · F-701 (2026-11-30 콘텐츠 확장 2단계. 해 본 적 있으면 칸 체크 → 결과 보기)
+// ys-151 빙고·테스트 하기 · F-701·F-702 (2026-11-30 빙고: 해 본 적 있으면 칸 체크 → 결과 보기 · 2026-12-01 유형 테스트: TestPlay)
 // 완성된 줄은 연두색 (화면 표시용 계산, 실제 결과·포인트는 서버). 전에 했으면 내 체크를 불러와 고칠 수 있다
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 
+import TestPlay from "@/components/content/TestPlay";
 import BottomBar from "@/components/ui/BottomBar";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
@@ -39,8 +40,8 @@ export default function ContentPlay() {
       .then(async (c) => {
         if (!alive) return;
         setContent(c);
-        // 전에 했으면 내 체크를 그대로 보여 준다 (다시 하면 고칠 수 있게)
-        if (c.played) {
+        // 전에 했으면 내 체크를 그대로 보여 준다 (빙고만. 테스트는 처음부터 다시)
+        if (c.played && c.kind === "bingo") {
           const r = await fetchContentResult(contentId).catch(() => null);
           if (!alive || !r) return;
           const ids = new Set(r.checked);
@@ -64,12 +65,32 @@ export default function ContentPlay() {
       </View>
     );
   }
-  if (content === null || !ENABLED_KINDS.includes(content.kind) || content.kind !== "bingo") {
+  if (content === null || !ENABLED_KINDS.includes(content.kind)) {
     return (
       <View style={styles.center}>
         <Stack.Screen options={{ title: "콘텐츠" }} />
         <EmptyState title="지금은 할 수 없는 콘텐츠예요" message="곧 열려요. 커뮤니티에서 다른 콘텐츠를 해 보세요." emoji="📋" />
       </View>
+    );
+  }
+
+  const finish = async (answers: { checked: number[] } | { choices: number[] }) => {
+    setSending(true);
+    try {
+      const r = await submitContent(contentId, answers);
+      router.replace({ pathname: "/content/result", params: { id: String(contentId), awarded: String(r.awarded ?? 0) } });
+    } catch (e) {
+      showNotice("결과를 보지 못했어요", errorMessage(e as Error));
+      setSending(false);
+    }
+  };
+
+  if (content.kind === "test") {
+    return (
+      <>
+        <Stack.Screen options={{ title: content.title }} />
+        <TestPlay content={content} sending={sending} onSubmit={(choices) => finish({ choices })} />
+      </>
     );
   }
 
@@ -84,17 +105,7 @@ export default function ContentPlay() {
       return next;
     });
 
-  const submit = async () => {
-    setSending(true);
-    try {
-      const ids = content.items.filter((_, i) => checked.has(i)).map((it) => it.id);
-      const r = await submitContent(contentId, { checked: ids });
-      router.replace({ pathname: "/content/result", params: { id: String(contentId), awarded: String(r.awarded ?? 0) } });
-    } catch (e) {
-      showNotice("결과를 보지 못했어요", errorMessage(e as Error));
-      setSending(false);
-    }
-  };
+  const submit = () => finish({ checked: content.items.filter((_, i) => checked.has(i)).map((it) => it.id) });
 
   return (
     <View style={styles.screen}>

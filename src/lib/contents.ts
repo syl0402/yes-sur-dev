@@ -60,8 +60,8 @@ export type ContentResult = {
   awarded?: number;
 };
 
-// TODO(임시): 테스트 화면은 3단계(12/4~12/6)에 만든다 · 그때 "test"를 더하기 · docs/content/콘텐츠-확장-기획.md 일정
-export const ENABLED_KINDS: ContentKind[] = ["bingo"];
+// 앱이 보여 주는 콘텐츠 종류 (새 종류를 서버에 먼저 넣어도 화면이 생기기 전엔 숨긴다)
+export const ENABLED_KINDS: ContentKind[] = ["bingo", "test"];
 
 export const KIND_LABELS: Record<ContentKind, string> = {
   bingo: "빙고",

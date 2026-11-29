@@ -292,7 +292,7 @@
 
 | 항목 | 위치 | 바꿀 조건 | 추가 날짜 |
 | --- | --- | --- | --- |
-| 앱 목록에서 테스트 숨기기 (빙고만) | `src/lib/contents.ts` `ENABLED_KINDS` | 3단계 테스트 화면을 만들면(12/4~12/6) "test" 더하기 | 2026-11-30 |
+| 여행·연말 테스트 질문·유형 문구 (Claude 초안) | `supabase/seed/content_tests_more.sql` (DB `contents` 등) | 기획팀이 다듬으면 교체 SQL로 바꾸기 | 2026-12-01 |
 | 빙고 16칸·등급 이름, 기말고사 테스트 유형 이름·문구 (초안) | `supabase/seed/content_first.sql` (DB `contents` 등) | 12/2~12/4 기획팀 문구가 오면 교체 SQL로 바꾸기 (docs/content/콘텐츠-확장-기획.md "정해 주세요") | 2026-11-30 |
 | 웰컴 미션 14일차 설명 "최종 피드백 설문은 다음 주 중에 열려요" | DB `missions` (code `final_feedback`, SQL Editor로 바꿈) | 최종 피드백 설문을 올릴 때 원래 문구 "2주 동안 써 본 옛썰에 대해 솔직하게 알려 주세요"로 되돌리기 | 2026-11-29 |
 | 통합 검색은 앱에서 거르기 (세 목록을 불러와서) | `src/app/search.tsx` | 콘텐츠가 수천 개가 되면 서버 검색(RPC)으로 | 2026-11-10 |

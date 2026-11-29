@@ -1,4 +1,5 @@
-// ys-152 콘텐츠 결과 · F-701 (2026-11-30 콘텐츠 확장 2단계: 빙고 등급 · 칸·줄 · 상위 % · 우리 학교 평균 · TOP 10)
+// ys-152 콘텐츠 결과 · F-701·F-702 (2026-11-30 빙고: 등급 · 칸·줄 · 상위 % · 우리 학교 평균 · TOP 10
+// · 2026-12-01 유형 테스트: 유형 · 특징 · 같은 유형 % · 우리 학교 순위 · 유형 비율)
 // 참여가 적으면(result_min_count 미만) 서버가 비교 숫자를 보내지 않는다 → 내가 체크한 칸만 보여 준다
 // 학기 칭호·소수 의견 %는 여기서 보여 주지 않는다 (학기 결산 전용, docs/content/콘텐츠-확장-기획.md)
 import { Image } from "expo-image";
@@ -6,7 +7,7 @@ import { Stack, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Switch, View } from "react-native";
 
-import { type BingoShare, ShareBingo } from "@/components/share/CommunityShareCards";
+import { type BingoShare, ShareBingo, ShareTest, type TestShare } from "@/components/share/CommunityShareCards";
 import SharePreviewSheet from "@/components/share/SharePreviewSheet";
 import BottomBar from "@/components/ui/BottomBar";
 import Button from "@/components/ui/Button";
@@ -79,6 +80,17 @@ export default function ContentResultScreen() {
 
   // 공유 이미지 데이터 (칸 id → 칸 순서 번호)
   const checkedIdx = order.map((cid, i) => (result.checked.includes(cid) ? i : -1)).filter((i) => i >= 0);
+  const isTest = result.kind === "test";
+  const who = [withName ? me.nickname : null, me.school].filter(Boolean).join(" · ");
+  const testShare: TestShare = {
+    label: result.title,
+    name: result.result?.name ?? "",
+    tagline: result.result?.tagline ?? "",
+    traits: result.result?.traits ?? [],
+    character: result.result?.character ?? null,
+    samePct: result.hidden ? undefined : result.same_pct,
+    who,
+  };
   const share: BingoShare = {
     label: `${result.season ? `${result.season} ` : ""}현실 빙고`,
     tier: result.result?.name ?? "",
@@ -90,7 +102,7 @@ export default function ContentResultScreen() {
     lines: result.lines ?? 0,
     topPct: result.hidden ? undefined : result.top_pct,
     avg: result.avg,
-    who: [withName ? me.nickname : null, me.school].filter(Boolean).join(" · "),
+    who,
   };
 
   return (
@@ -108,6 +120,29 @@ export default function ContentResultScreen() {
           </View>
           <Text style={styles.name}>{result.result?.name ?? "결과"}</Text>
           {!!result.result?.tagline && <Text style={styles.tagline}>{result.result.tagline}</Text>}
+          {isTest && (result.result?.traits.length ?? 0) > 0 && (
+            <View style={styles.traits}>
+              {result.result?.traits.map((t) => (
+                <View key={t} style={styles.trait}>
+                  <Text style={styles.traitText}>{t}</Text>
+                </View>
+              ))}
+            </View>
+          )}
+          {isTest ? (
+            <View style={styles.stats}>
+              <View style={[styles.stat, styles.statLime]}>
+                <Text style={styles.statBig}>{!result.hidden && result.same_pct !== undefined ? `${result.same_pct}%` : "-"}</Text>
+                <Text style={styles.statSmall}>옛썰러 중 이 유형</Text>
+              </View>
+              <View style={styles.stat}>
+                <Text style={styles.statBig}>
+                  {!school.hidden && school.rank ? `${school.rank}위` : `${result.plays}명`}
+                </Text>
+                <Text style={styles.statSmall}>{!school.hidden && school.rank ? "우리 학교 인기 순위" : "참여 중"}</Text>
+              </View>
+            </View>
+          ) : (
           <View style={styles.stats}>
             <View style={[styles.stat, styles.statLime]}>
               <Text style={styles.statBig}>
@@ -127,7 +162,8 @@ export default function ContentResultScreen() {
               </View>
             )}
           </View>
-          {!school.hidden && school.avg != null && (
+          )}
+          {!isTest && !school.hidden && school.avg != null && (
             <Text style={styles.schoolLine}>우리 학교 평균 {school.avg}칸 · 참여 {school.plays}명</Text>
           )}
         </View>
@@ -138,8 +174,41 @@ export default function ContentResultScreen() {
           </View>
         )}
 
-        {/* TOP 10 · 숨겨졌으면 내 칸만 */}
-        {!result.hidden && result.top ? (
+        {/* 테스트: 유형 비율 · 빙고: TOP 10 (숨겨졌으면 내 칸만) */}
+        {isTest ? (
+          <Card style={styles.card}>
+            <Text style={styles.cardTitle}>옛썰러들은 어떤 유형일까?</Text>
+            {!result.hidden && result.types ? (
+              <>
+                <Text style={styles.cardSub}>
+                  참여 {result.plays}명{!school.hidden && school.top_name ? ` · 우리 학교 1위: ${school.top_name}` : ""}
+                </Text>
+                {result.types.map((t) => (
+                  <View key={t.key} style={styles.topRow}>
+                    <View style={styles.topMain}>
+                      <View style={styles.topLabelRow}>
+                        <Text style={styles.topLabel} numberOfLines={1}>
+                          {t.name}
+                        </Text>
+                        {t.key === result.result?.key && (
+                          <View style={styles.me}>
+                            <Text style={styles.meText}>나</Text>
+                          </View>
+                        )}
+                      </View>
+                      <View style={styles.track}>
+                        <View style={[styles.fill, { width: `${t.pct}%` }]} />
+                      </View>
+                    </View>
+                    <Text style={styles.topPct}>{t.pct}%</Text>
+                  </View>
+                ))}
+              </>
+            ) : (
+              <Text style={styles.cardSub}>참여한 사람이 {result.min_count}명이 넘으면 유형 비율을 보여 드려요</Text>
+            )}
+          </Card>
+        ) : !result.hidden && result.top ? (
           <Card style={styles.card}>
             <Text style={styles.cardTitle}>옛썰러가 가장 많이 겪은 TOP 10</Text>
             <Text style={styles.cardSub}>참여 {result.plays}명 · 내가 체크한 칸에는 “나도”</Text>
@@ -211,7 +280,9 @@ export default function ContentResultScreen() {
         <SharePreviewSheet
           shape="story"
           kind="content"
-          renderCard={(w, ref) => <ShareBingo ref={ref} width={w} data={share} />}
+          renderCard={(w, ref) =>
+            isTest ? <ShareTest ref={ref} width={w} data={testShare} /> : <ShareBingo ref={ref} width={w} data={share} />
+          }
           onClose={() => setSharing(false)}
         />
       )}
@@ -395,6 +466,23 @@ const styles = StyleSheet.create({
   },
   button: {
     flex: 1,
+  },
+  traits: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    gap: spacing.xs,
+  },
+  trait: {
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: radius.pill,
+    backgroundColor: colors.onPrimarySoft,
+  },
+  traitText: {
+    fontSize: fontSize.small,
+    fontWeight: "700",
+    color: colors.onPrimaryText,
   },
   nameRow: {
     flexDirection: "row",

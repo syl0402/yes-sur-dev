@@ -12,6 +12,7 @@ import AppIcon from "@/components/AppIcon";
 import { Text } from "@/components/ui/Text";
 import { worldcupIcons } from "@/constants/icons";
 import { colors } from "@/constants/theme";
+import { characterImage } from "@/lib/contents";
 
 const CHEER = require("../../../assets/images/characters/cheer.png");
 // 캐릭터 그림 비율 (410 × 305)
@@ -809,6 +810,74 @@ export function ShareBingo({ ref, width, data }: { ref?: ViewRef; width: number;
           </View>
         )}
       </View>
+      <Text style={{ marginTop: 14 * k, fontSize: 16 * k, fontWeight: "700", color: colors.primarySoft }}>{data.who}</Text>
+    </Frame>
+  );
+}
+
+// ---------- 유형 테스트 (2026-12-01 콘텐츠 확장) ----------
+// 스토리 세로형: 테스트 이름 · "나의 유형" · 캐릭터 · 유형 이름(크게) · 한 줄 소개 · 특징 칩 · 옛썰러 중 n% · 닉네임(선택)·학교
+export type TestShare = {
+  label: string;
+  name: string;
+  tagline: string;
+  traits: string[];
+  character: string | null;
+  // 참여가 적으면 없음
+  samePct?: number;
+  who: string;
+};
+
+export function ShareTest({ ref, width, data }: { ref?: ViewRef; width: number; data: TestShare }) {
+  const k = width / BASE;
+  return (
+    <Frame ref={ref} width={width} story tagline="너는 무슨 유형? 옛썰에서 해 봐" cheerSize={110}>
+      <TopLine k={k} label={data.label} />
+      <View
+        style={{
+          marginTop: 40 * k,
+          paddingVertical: 34 * k,
+          paddingHorizontal: 28 * k,
+          borderRadius: 32 * k,
+          backgroundColor: colors.onPrimary,
+          alignItems: "center",
+        }}
+      >
+        <Text style={{ fontSize: 18 * k, fontWeight: "700", color: colors.iconStrong }}>나의 유형</Text>
+        <Image source={characterImage(data.character)} style={{ marginTop: 12 * k, width: 150 * k, height: 150 * k }} contentFit="contain" />
+        <Text
+          style={{
+            marginTop: 12 * k,
+            fontSize: 38 * k,
+            lineHeight: 48 * k,
+            fontWeight: "900",
+            color: colors.primary,
+            textAlign: "center",
+          }}
+          numberOfLines={3}
+        >
+          {data.name}
+        </Text>
+        {!!data.tagline && (
+          <Text style={{ marginTop: 10 * k, fontSize: 18 * k, lineHeight: 26 * k, color: colors.textStrong, textAlign: "center" }} numberOfLines={2}>
+            {data.tagline}
+          </Text>
+        )}
+        {data.traits.length > 0 && (
+          <View style={{ marginTop: 16 * k, flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8 * k }}>
+            {data.traits.map((tr) => (
+              <View key={tr} style={{ paddingVertical: 6 * k, paddingHorizontal: 14 * k, borderRadius: 999, backgroundColor: colors.primarySoft }}>
+                <Text style={{ fontSize: 16 * k, fontWeight: "700", color: colors.primaryStrong }}>{tr}</Text>
+              </View>
+            ))}
+          </View>
+        )}
+      </View>
+      {data.samePct !== undefined && (
+        <View style={{ marginTop: 20 * k, alignSelf: "flex-start", paddingVertical: 10 * k, paddingHorizontal: 18 * k, borderRadius: 999, backgroundColor: colors.accent }}>
+          <Text style={{ fontSize: 22 * k, fontWeight: "900", color: colors.onAccent }}>옛썰러 중 {data.samePct}%가 이 유형</Text>
+        </View>
+      )}
       <Text style={{ marginTop: 14 * k, fontSize: 16 * k, fontWeight: "700", color: colors.primarySoft }}>{data.who}</Text>
     </Frame>
   );
