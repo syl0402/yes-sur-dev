@@ -81,6 +81,7 @@ export default function SyncScreen() {
         <View style={styles.score}>
           {enough ? (
             <>
+              <Text style={styles.scoreSmall}>빙고·테스트·커뮤니티 투표·오늘의 질문 중</Text>
               <Text style={styles.scoreSmall}>같이 답한 {sync.common}개 중</Text>
               <Text style={styles.scoreBig}>{sync.same}개 같아요</Text>
               <Text style={styles.scorePct}>싱크로율 {sync.pct}%</Text>

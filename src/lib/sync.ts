@@ -1,5 +1,6 @@
 // 친구 싱크로율 (2026-12-04 콘텐츠 확장 6단계). 서버 함수 20261204000001_friend_sync.sql
 // 링크(…?from=코드)로 연결 → 둘 다 답한 빙고·테스트·투표·오늘의 질문이 같은지 비교. 상대가 무엇을 골랐는지는 안 보여 준다
+import { WEB_URL } from "@/lib/contents";
 import { supabase } from "@/lib/supabase";
 
 export type Sync = {
@@ -55,6 +56,11 @@ export async function fetchMySyncs(): Promise<Sync[]> {
 export async function removeSync(id: number): Promise<void> {
   const { error } = await supabase.rpc("remove_sync", { p_id: id });
   if (error) throw error;
+}
+
+// 싱크로율만 보자고 보내는 링크 (빙고·테스트 없이, 2026-12-01). 웹으로 열리고 로그인 뒤 연결 화면으로
+export function syncInviteMessage(code: string): string {
+  return `나랑 옛썰 취향 싱크로율 볼래? 👉 ${WEB_URL}/sync/join?from=${code}`;
 }
 
 // 링크의 코드 모양 확인 (소문자·숫자 8자)

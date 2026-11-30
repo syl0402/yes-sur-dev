@@ -5,7 +5,7 @@
 import { Image } from "expo-image";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, ScrollView, Share, StyleSheet, Switch, View } from "react-native";
+import { ActivityIndicator, Platform, ScrollView, Share, StyleSheet, Switch, View } from "react-native";
 
 import { type BingoShare, ShareBingo, ShareTest, type TestShare } from "@/components/share/CommunityShareCards";
 import SharePreviewSheet from "@/components/share/SharePreviewSheet";
@@ -28,6 +28,9 @@ import { errorMessage } from "@/lib/errors";
 import { showNotice } from "@/lib/notice";
 import { connectSync, fetchShareOwner, getMyShareCode, isShareCode, type ShareOwner } from "@/lib/sync";
 import { supabase } from "@/lib/supabase";
+
+// 결과 이미지 공유(화면 찍기)는 폰 앱에서만 된다. 웹은 링크 보내기만 (2026-12-01, 데이터 허브와 같게)
+const CAN_SHARE_IMAGE = Platform.OS !== "web";
 
 export default function ContentResultScreen() {
   const { id, awarded, from } = useLocalSearchParams<{ id: string; awarded?: string; from?: string }>();
@@ -313,18 +316,20 @@ export default function ContentResultScreen() {
           </Card>
         )}
 
-        {/* 공유 이미지에 닉네임 넣기 (학교는 늘 표시) */}
-        <View style={styles.nameRow}>
-          <Text style={styles.nameLabel}>공유 이미지에 닉네임 넣기</Text>
-          <Switch
-            value={withName}
-            onValueChange={setWithName}
-            trackColor={{ true: colors.primary, false: colors.border }}
-            thumbColor={colors.surface}
-          />
-        </View>
-        {/* 친구에게 링크: 받은 친구는 로그인·가입 뒤 이 콘텐츠로 바로 (2026-12-01) */}
-        <Button title="친구에게 링크 보내기" variant="soft" onPress={shareLink} />
+        {/* 공유 이미지에 닉네임 넣기 (학교는 늘 표시). 이미지 공유는 앱에서만 돼서 웹은 숨김 (2026-12-01) */}
+        {CAN_SHARE_IMAGE && (
+          <View style={styles.nameRow}>
+            <Text style={styles.nameLabel}>공유 이미지에 닉네임 넣기</Text>
+            <Switch
+              value={withName}
+              onValueChange={setWithName}
+              trackColor={{ true: colors.primary, false: colors.border }}
+              thumbColor={colors.surface}
+            />
+          </View>
+        )}
+        {/* 친구에게 링크: 받은 친구는 로그인·가입 뒤 이 콘텐츠로 바로 (2026-12-01). 웹은 아래 고정 버튼이 링크 */}
+        {CAN_SHARE_IMAGE && <Button title="친구에게 링크 보내기" variant="soft" onPress={shareLink} />}
       </ScrollView>
 
       <BottomBar>
@@ -334,7 +339,11 @@ export default function ContentResultScreen() {
           onPress={() => router.replace({ pathname: "/content/[id]", params: { id: String(contentId) } })}
           style={styles.button}
         />
-        <Button title="결과 공유" onPress={() => setSharing(true)} style={styles.button} />
+        {CAN_SHARE_IMAGE ? (
+          <Button title="결과 공유" onPress={() => setSharing(true)} style={styles.button} />
+        ) : (
+          <Button title="친구에게 링크 보내기" onPress={shareLink} style={styles.button} />
+        )}
       </BottomBar>
 
       {sharing && (

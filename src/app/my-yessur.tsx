@@ -2,7 +2,7 @@
 // 카드 = "내가 보여 주고 싶은 나". 학기 칭호·소수 의견 %는 보여 주지 않는다 (학기 결산에서 공개)
 import { Stack, router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, ScrollView, Share, StyleSheet, Switch, useWindowDimensions, View } from "react-native";
 
 import CardPicker from "@/components/myCard/CardPicker";
 import CardTile from "@/components/myCard/CardTile";
@@ -17,7 +17,7 @@ import { errorMessage } from "@/lib/errors";
 import { buildCard, fetchMyCard, type LibraryItem, setCardSlot } from "@/lib/myCard";
 import { showNotice } from "@/lib/notice";
 import { supabase } from "@/lib/supabase";
-import { fetchMySyncs, type Sync } from "@/lib/sync";
+import { fetchMySyncs, getMyShareCode, type Sync, syncInviteMessage } from "@/lib/sync";
 
 const GAP = 8;
 const MAX_WIDTH = 430;
@@ -77,6 +77,22 @@ export default function MyYessur() {
     }
   };
 
+  // 싱크로율만 보자는 링크 (2026-12-01). 웰컴 미션 공유로도 센다
+  const inviteSync = async () => {
+    const code = await getMyShareCode();
+    if (!code) {
+      showNotice("링크를 만들지 못했어요", "잠시 후 다시 시도해 주세요.");
+      return;
+    }
+    const message = syncInviteMessage(code);
+    try {
+      await Share.share({ message });
+      supabase.rpc("log_share", { p_kind: "content" }).then(() => undefined);
+    } catch {
+      showNotice("링크를 보내지 못했어요", message);
+    }
+  };
+
   const share: MyCardShare = {
     title: `요즘의 ${withName && me.nickname ? me.nickname : "나"}`,
     tiles: slots.map((s) =>
@@ -113,25 +129,33 @@ export default function MyYessur() {
           <Text style={styles.secret}>🔒 이번 학기 칭호는 학기말 결산에서 공개해요</Text>
         </View>
 
-        <View style={styles.nameRow}>
-          <Text style={styles.nameLabel}>공유 이미지에 닉네임 넣기</Text>
-          <Switch
-            value={withName}
-            onValueChange={setWithName}
-            trackColor={{ true: colors.primary, false: colors.border }}
-            thumbColor={colors.surface}
-          />
-        </View>
-        <Button title="카드 공유" onPress={() => setSharing(true)} disabled={!library} />
+        {/* 카드 이미지 공유는 폰 앱에서만 (웹은 안내만, 2026-12-01) */}
+        {Platform.OS !== "web" ? (
+          <>
+            <View style={styles.nameRow}>
+              <Text style={styles.nameLabel}>공유 이미지에 닉네임 넣기</Text>
+              <Switch
+                value={withName}
+                onValueChange={setWithName}
+                trackColor={{ true: colors.primary, false: colors.border }}
+                thumbColor={colors.surface}
+              />
+            </View>
+            <Button title="카드 공유" onPress={() => setSharing(true)} disabled={!library} />
+          </>
+        ) : (
+          <Text style={styles.desc}>카드 이미지 공유는 옛썰 앱에서 할 수 있어요.</Text>
+        )}
 
         {/* 싱크로율 친구 */}
         <Card style={styles.badgeCard}>
           <Text style={styles.badgeTitle}>싱크로율 친구</Text>
+          <Text style={styles.desc}>둘 다 답한 빙고·테스트, 커뮤니티 투표, 오늘의 질문으로 비교해요.</Text>
           {syncs === undefined ? (
             <ActivityIndicator color={colors.primary} />
           ) : syncs.length === 0 ? (
             <Text style={styles.desc}>
-              빙고·테스트 결과에서 친구에게 링크를 보내 보세요. 친구가 링크로 들어와 참여하면 둘의 싱크로율을 볼 수 있어요.
+              아래 버튼으로 친구에게 링크를 보내 보세요. 친구가 링크로 들어와 연결하면 둘의 싱크로율을 볼 수 있어요.
             </Text>
           ) : (
             syncs.map((s) => (
@@ -145,6 +169,7 @@ export default function MyYessur() {
               </Pressable>
             ))
           )}
+          <Button title="친구에게 싱크로율 링크 보내기" variant="soft" onPress={inviteSync} />
         </Card>
 
         {/* 배지 */}
