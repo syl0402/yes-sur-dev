@@ -1,0 +1,63 @@
+// 친구 싱크로율 (2026-12-04 콘텐츠 확장 6단계). 서버 함수 20261204000001_friend_sync.sql
+// 링크(…?from=코드)로 연결 → 둘 다 답한 빙고·테스트·투표·오늘의 질문이 같은지 비교. 상대가 무엇을 골랐는지는 안 보여 준다
+import { supabase } from "@/lib/supabase";
+
+export type Sync = {
+  id: number;
+  nickname: string;
+  common: number;
+  same: number;
+  // 같이 답한 게 적으면 null
+  pct: number | null;
+  min_common: number;
+  same_items?: string[];
+  diff_items?: string[];
+};
+
+export type ShareOwner = { nickname: string; is_me: boolean; sync_id: number | null };
+
+// 내 공유 코드는 한 번 받으면 앱이 켜져 있는 동안 다시 묻지 않는다
+let myCode: string | null = null;
+
+export async function getMyShareCode(): Promise<string | null> {
+  if (myCode) return myCode;
+  const { data, error } = await supabase.rpc("get_my_share_code");
+  if (error) return null;
+  myCode = data as string;
+  return myCode;
+}
+
+// 링크의 코드 주인 (없는 코드면 null)
+export async function fetchShareOwner(code: string): Promise<ShareOwner | null> {
+  const { data, error } = await supabase.rpc("get_share_owner", { p_code: code });
+  if (error) return null;
+  return (data as ShareOwner | null) ?? null;
+}
+
+export async function connectSync(code: string): Promise<number> {
+  const { data, error } = await supabase.rpc("connect_sync", { p_code: code });
+  if (error) throw error;
+  return data as number;
+}
+
+export async function fetchSync(id: number): Promise<Sync> {
+  const { data, error } = await supabase.rpc("get_sync", { p_id: id });
+  if (error) throw error;
+  return data as Sync;
+}
+
+export async function fetchMySyncs(): Promise<Sync[]> {
+  const { data, error } = await supabase.rpc("get_my_syncs");
+  if (error) throw error;
+  return (data as Sync[] | null) ?? [];
+}
+
+export async function removeSync(id: number): Promise<void> {
+  const { error } = await supabase.rpc("remove_sync", { p_id: id });
+  if (error) throw error;
+}
+
+// 링크의 코드 모양 확인 (소문자·숫자 8자)
+export function isShareCode(v: unknown): v is string {
+  return typeof v === "string" && /^[a-z0-9]{8}$/.test(v);
+}

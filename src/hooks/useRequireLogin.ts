@@ -1,4 +1,4 @@
-import { router, usePathname, useRootNavigationState, useSegments } from "expo-router";
+import { router, useGlobalSearchParams, usePathname, useRootNavigationState, useSegments } from "expo-router";
 import { useEffect } from "react";
 
 import { useSession } from "@/hooks/useSession";
@@ -13,6 +13,8 @@ const PUBLIC_SEGMENTS = new Set(["login", "signup", "reset"]);
 export function useRequireLogin() {
   const segments = useSegments();
   const pathname = usePathname();
+  // 친구 링크의 공유 코드 (싱크로율 연결용, 2026-12-04)
+  const { from } = useGlobalSearchParams<{ from?: string }>();
   const session = useSession();
   // 화면 이동 준비가 끝났는지 (글꼴을 불러오는 동안엔 아직 화면이 없다)
   const navReady = !!useRootNavigationState()?.key;
@@ -24,8 +26,8 @@ export function useRequireLogin() {
     // session undefined = 아직 확인 중
     if (navReady && session === null && !isPublic) {
       // 친구가 보낸 빙고·테스트 링크면 로그인 뒤 그곳으로 (2026-12-01)
-      saveReturnTo(pathname);
+      saveReturnTo(typeof from === "string" && from ? `${pathname}?from=${from}` : pathname);
       router.replace("/");
     }
-  }, [navReady, session, isPublic, pathname]);
+  }, [navReady, session, isPublic, pathname, from]);
 }

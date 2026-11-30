@@ -24,11 +24,13 @@ import {
   fetchContentResult,
 } from "@/lib/contents";
 import { formatPoints } from "@/lib/format";
+import { errorMessage } from "@/lib/errors";
 import { showNotice } from "@/lib/notice";
+import { connectSync, fetchShareOwner, getMyShareCode, isShareCode, type ShareOwner } from "@/lib/sync";
 import { supabase } from "@/lib/supabase";
 
 export default function ContentResultScreen() {
-  const { id, awarded } = useLocalSearchParams<{ id: string; awarded?: string }>();
+  const { id, awarded, from } = useLocalSearchParams<{ id: string; awarded?: string; from?: string }>();
   const contentId = Number(id);
   const gotPoints = Number(awarded ?? 0);
   // undefined = 불러오는 중, null = 볼 수 없음
@@ -41,6 +43,18 @@ export default function ContentResultScreen() {
   const [me, setMe] = useState<{ nickname: string | null; school: string | null }>({ nickname: null, school: null });
   const [withName, setWithName] = useState(true);
   const [sharing, setSharing] = useState(false);
+  // 친구가 보낸 링크로 왔으면 그 친구 (싱크로율 연결 버튼, 2026-12-04)
+  const [owner, setOwner] = useState<ShareOwner | null>(null);
+  const [connecting, setConnecting] = useState(false);
+
+  useEffect(() => {
+    if (!isShareCode(from)) return;
+    let alive = true;
+    fetchShareOwner(from).then((o) => alive && setOwner(o));
+    return () => {
+      alive = false;
+    };
+  }, [from]);
 
   useEffect(() => {
     let alive = true;
@@ -115,12 +129,26 @@ export default function ContentResultScreen() {
 
   // 카톡 등 OS 공유 창으로 문구 + 링크. 웰컴 미션 "결과 카드 공유"로도 센다 (log_share, 1분에 1번)
   const shareLink = async () => {
-    const message = contentShareMessage(contentId, result);
+    const message = contentShareMessage(contentId, result, await getMyShareCode());
     try {
       await Share.share({ message });
       supabase.rpc("log_share", { p_kind: "content" }).then(() => undefined);
     } catch {
       showNotice("링크를 보내지 못했어요", message);
+    }
+  };
+
+  // 친구와 싱크로율: 이미 연결됐으면 바로, 아니면 연결하고 (링크를 보낸 친구·누른 나 둘 다 고른 것)
+  const openSync = async () => {
+    if (!owner || !isShareCode(from)) return;
+    setConnecting(true);
+    try {
+      const syncId = owner.sync_id ?? (await connectSync(from));
+      router.push({ pathname: "/sync/[id]", params: { id: String(syncId) } });
+    } catch (e) {
+      showNotice("싱크로율을 열지 못했어요", errorMessage(e as Error));
+    } finally {
+      setConnecting(false);
     }
   };
 
@@ -186,6 +214,18 @@ export default function ContentResultScreen() {
             <Text style={styles.schoolLine}>우리 학교 평균 {school.avg}칸 · 참여 {school.plays}명</Text>
           )}
         </View>
+
+        {owner && !owner.is_me && (
+          <View style={styles.friend}>
+            <Text style={styles.friendText}>💙 {owner.nickname}님이 보낸 링크예요</Text>
+            <Button
+              title={`${owner.nickname}님과 싱크로율 보기`}
+              onPress={openSync}
+              loading={connecting}
+              disabled={connecting}
+            />
+          </View>
+        )}
 
         {gotPoints > 0 && (
           <View style={styles.points}>
@@ -504,6 +544,17 @@ const styles = StyleSheet.create({
     fontSize: fontSize.small,
     fontWeight: "700",
     color: colors.onPrimaryText,
+  },
+  friend: {
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    backgroundColor: colors.primarySoft,
+  },
+  friendText: {
+    fontSize: fontSize.label,
+    fontWeight: "700",
+    color: colors.primaryStrong,
   },
   nameRow: {
     flexDirection: "row",

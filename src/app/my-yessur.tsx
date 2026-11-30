@@ -1,8 +1,8 @@
 // ys-153 나의 옛썰 · F-703·F-704 (2026-12-02 배지 모음 · 2026-12-03 9칸 카드: 자동 추천 + 칸 바꾸기 + 공유)
 // 카드 = "내가 보여 주고 싶은 나". 학기 칭호·소수 의견 %는 보여 주지 않는다 (학기 결산에서 공개)
-import { Stack, useFocusEffect } from "expo-router";
+import { Stack, router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Switch, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, useWindowDimensions, View } from "react-native";
 
 import CardPicker from "@/components/myCard/CardPicker";
 import CardTile from "@/components/myCard/CardTile";
@@ -17,6 +17,7 @@ import { errorMessage } from "@/lib/errors";
 import { buildCard, fetchMyCard, type LibraryItem, setCardSlot } from "@/lib/myCard";
 import { showNotice } from "@/lib/notice";
 import { supabase } from "@/lib/supabase";
+import { fetchMySyncs, type Sync } from "@/lib/sync";
 
 const GAP = 8;
 const MAX_WIDTH = 430;
@@ -34,13 +35,17 @@ export default function MyYessur() {
   const [sharing, setSharing] = useState(false);
   const [withName, setWithName] = useState(true);
   const [me, setMe] = useState<{ nickname: string | null; school: string | null }>({ nickname: null, school: null });
+  // 싱크로율 친구 (2026-12-04)
+  const [syncs, setSyncs] = useState<Sync[] | undefined>(undefined);
 
   const load = useCallback(async () => {
-    const [b, card, { data: p }] = await Promise.all([
+    const [b, card, { data: p }, s] = await Promise.all([
       fetchMyBadges().catch(() => []),
       fetchMyCard().catch(() => ({ library: [], picks: [] })),
       supabase.from("profiles").select("nickname, universities(name)").maybeSingle(),
+      fetchMySyncs().catch(() => []),
     ]);
+    setSyncs(s);
     setBadges(b);
     setLibrary(card.library);
     setPicks(card.picks);
@@ -118,6 +123,29 @@ export default function MyYessur() {
           />
         </View>
         <Button title="카드 공유" onPress={() => setSharing(true)} disabled={!library} />
+
+        {/* 싱크로율 친구 */}
+        <Card style={styles.badgeCard}>
+          <Text style={styles.badgeTitle}>싱크로율 친구</Text>
+          {syncs === undefined ? (
+            <ActivityIndicator color={colors.primary} />
+          ) : syncs.length === 0 ? (
+            <Text style={styles.desc}>
+              빙고·테스트 결과에서 친구에게 링크를 보내 보세요. 친구가 링크로 들어와 참여하면 둘의 싱크로율을 볼 수 있어요.
+            </Text>
+          ) : (
+            syncs.map((s) => (
+              <Pressable
+                key={s.id}
+                onPress={() => router.push({ pathname: "/sync/[id]", params: { id: String(s.id) } })}
+                style={({ pressed }) => [styles.syncRow, pressed && styles.pressed]}
+              >
+                <Text style={styles.syncName}>💙 {s.nickname}</Text>
+                <Text style={styles.syncPct}>{s.pct !== null ? `${s.pct}%` : "같이 더 답해 보세요"}</Text>
+              </Pressable>
+            ))
+          )}
+        </Card>
 
         {/* 배지 */}
         <Card style={styles.badgeCard}>
@@ -229,6 +257,27 @@ const styles = StyleSheet.create({
   nameLabel: {
     fontSize: fontSize.label,
     color: colors.textStrong,
+  },
+  syncRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.surfaceMuted,
+  },
+  syncName: {
+    fontSize: fontSize.body,
+    fontWeight: "700",
+    color: colors.text,
+  },
+  syncPct: {
+    fontSize: fontSize.label,
+    fontWeight: "800",
+    color: colors.primary,
+  },
+  pressed: {
+    opacity: 0.6,
   },
   badgeCard: {
     gap: spacing.md,

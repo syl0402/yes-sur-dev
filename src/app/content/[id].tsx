@@ -19,13 +19,14 @@ import {
   submitContent,
 } from "@/lib/contents";
 import { errorMessage } from "@/lib/errors";
+import { isShareCode } from "@/lib/sync";
 import { showNotice } from "@/lib/notice";
 
 const GAP = 6;
 const MAX_WIDTH = 430;
 
 export default function ContentPlay() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
   const contentId = Number(id);
   const { width } = useWindowDimensions();
   // undefined = 불러오는 중, null = 없음
@@ -78,7 +79,10 @@ export default function ContentPlay() {
     setSending(true);
     try {
       const r = await submitContent(contentId, answers);
-      router.replace({ pathname: "/content/result", params: { id: String(contentId), awarded: String(r.awarded ?? 0) } });
+      router.replace({
+        pathname: "/content/result",
+        params: { id: String(contentId), awarded: String(r.awarded ?? 0), ...(isShareCode(from) ? { from } : {}) },
+      });
     } catch (e) {
       showNotice("결과를 보지 못했어요", errorMessage(e as Error));
       setSending(false);

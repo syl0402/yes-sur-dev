@@ -115,17 +115,18 @@ export async function submitContent(
 // TODO(임시): 앱이 깔린 폰에서 앱으로 바로 열기(App Links)는 새 앱 빌드 때 · 정식 출시용 빌드 · app.json intentFilters
 export const WEB_URL = "https://yessur.expo.app";
 
-export function contentLink(id: number): string {
-  return `${WEB_URL}/content/${id}`;
+// code: 내 공유 코드 (받은 친구가 나와 싱크로율을 볼 수 있게, 2026-12-04)
+export function contentLink(id: number, code?: string | null): string {
+  return `${WEB_URL}/content/${id}${code ? `?from=${code}` : ""}`;
 }
 
 // 링크와 함께 보내는 문구
-export function contentShareMessage(id: number, r: ContentResult): string {
+export function contentShareMessage(id: number, r: ContentResult, code?: string | null): string {
   const name = r.result?.name ?? "";
   if (r.kind === "bingo") {
-    return `나 ${r.title} ${r.score ?? 0}칸, "${name}" 나옴 ㅋㅋ 너는 몇 칸? 👉 ${contentLink(id)}`;
+    return `나 ${r.title} ${r.score ?? 0}칸, "${name}" 나옴 ㅋㅋ 너는 몇 칸? 👉 ${contentLink(id, code)}`;
   }
-  return `${r.title} 해 봤는데 나 "${name}" 나옴 ㅋㅋ 너는? 👉 ${contentLink(id)}`;
+  return `${r.title} 해 봤는데 나 "${name}" 나옴 ㅋㅋ 너는? 👉 ${contentLink(id, code)}`;
 }
 
 // 빙고 화면 표시용: 완성된 줄에 든 칸 번호(0부터, 왼쪽 위 → 오른쪽 아래)와 줄 수. 실제 결과는 서버가 다시 계산한다

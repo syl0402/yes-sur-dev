@@ -6,7 +6,7 @@ const TTL_MS = 30 * 60 * 1000;
 
 // 기억할 주소: 빙고·테스트 화면만 (다른 화면은 지금처럼 홈으로)
 export function isReturnable(path: string): boolean {
-  return /^\/content\/\d+$/.test(path);
+  return /^\/content\/\d+(\?from=[a-z0-9]{8})?$/.test(path);
 }
 
 export function saveReturnTo(path: string) {

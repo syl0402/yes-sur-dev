@@ -134,6 +134,11 @@ const MESSAGES: Record<string, string> = {
   // 빙고·유형 테스트 (20261130000001_contents)
   content_not_found: "지금은 할 수 없는 콘텐츠예요.",
   content_not_played: "먼저 참여하면 결과를 볼 수 있어요.",
+  // 친구 싱크로율 (20261204000001_friend_sync)
+  sync_not_found: "연결이 끊긴 친구예요.",
+  sync_code_invalid: "링크가 올바르지 않아요. 친구에게 다시 받아 주세요.",
+  sync_self: "내가 보낸 링크예요. 친구에게 보내 주세요.",
+  sync_blocked: "차단한 사이에서는 싱크로율을 볼 수 없어요.",
 
   // 교차 분석 (20261101000003_cross_results)
   invalid_cross: "하나 고르기·척도 문항으로만 나눠 볼 수 있어요.",
