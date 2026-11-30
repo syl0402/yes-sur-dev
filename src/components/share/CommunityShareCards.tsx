@@ -940,3 +940,54 @@ export function ShareMyCard({ ref, width, data }: { ref?: ViewRef; width: number
     </Frame>
   );
 }
+
+// ---------- 학기 결산 (2026-12-05 콘텐츠 확장) ----------
+// 스토리 세로형: "○○의 2026 2학기" · 칭호(크게) · 한 줄 · 숫자 2~3개 · 닉네임(선택)·학교
+export type WrappedShare = {
+  label: string;
+  heading: string;
+  emoji: string;
+  title: string;
+  description: string;
+  stats: { value: string; label: string }[];
+  who: string;
+};
+
+export function ShareWrapped({ ref, width, data }: { ref?: ViewRef; width: number; data: WrappedShare }) {
+  const k = width / BASE;
+  return (
+    <Frame ref={ref} width={width} story tagline="너의 학기는? 옛썰에서 결산 받아 봐" cheerSize={110}>
+      <TopLine k={k} label={data.label} />
+      <Question k={k} text={data.heading} size={34} />
+      <View
+        style={{
+          marginTop: 32 * k,
+          paddingVertical: 34 * k,
+          paddingHorizontal: 24 * k,
+          borderRadius: 32 * k,
+          backgroundColor: colors.accent,
+          alignItems: "center",
+          gap: 10 * k,
+        }}
+      >
+        <Text style={{ fontSize: 16 * k, fontWeight: "700", color: colors.onAccentSoft }}>이번 학기 칭호</Text>
+        <Text style={{ fontSize: 64 * k, lineHeight: 76 * k }}>{data.emoji}</Text>
+        <Text style={{ fontSize: 38 * k, lineHeight: 48 * k, fontWeight: "900", color: colors.onAccent, textAlign: "center" }} numberOfLines={2}>
+          {data.title}
+        </Text>
+        <Text style={{ fontSize: 17 * k, lineHeight: 25 * k, color: colors.onAccent, textAlign: "center" }} numberOfLines={2}>
+          {data.description}
+        </Text>
+      </View>
+      <View style={{ marginTop: 20 * k, flexDirection: "row", gap: 10 * k }}>
+        {data.stats.map((s) => (
+          <View key={s.label} style={{ flex: 1, padding: 14 * k, borderRadius: 20 * k, backgroundColor: WHITE_18 }}>
+            <Text style={{ fontSize: 26 * k, fontWeight: "900", color: colors.onPrimary }}>{s.value}</Text>
+            <Text style={{ marginTop: 4 * k, fontSize: 13 * k, color: colors.primarySoft }}>{s.label}</Text>
+          </View>
+        ))}
+      </View>
+      <Text style={{ marginTop: 14 * k, fontSize: 16 * k, fontWeight: "700", color: colors.primarySoft }}>{data.who}</Text>
+    </Frame>
+  );
+}

@@ -18,6 +18,7 @@ import { buildCard, fetchMyCard, type LibraryItem, setCardSlot } from "@/lib/myC
 import { showNotice } from "@/lib/notice";
 import { supabase } from "@/lib/supabase";
 import { fetchMySyncs, getMyShareCode, type Sync, syncInviteMessage } from "@/lib/sync";
+import { fetchMyWrapped } from "@/lib/wrapped";
 
 const GAP = 8;
 const MAX_WIDTH = 430;
@@ -37,6 +38,8 @@ export default function MyYessur() {
   const [me, setMe] = useState<{ nickname: string | null; school: string | null }>({ nickname: null, school: null });
   // 싱크로율 친구 (2026-12-04)
   const [syncs, setSyncs] = useState<Sync[] | undefined>(undefined);
+  // 학기 결산이 열렸으면 그 학기 이름 (2026-12-05)
+  const [wrapped, setWrapped] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const [b, card, { data: p }, s] = await Promise.all([
@@ -46,6 +49,7 @@ export default function MyYessur() {
       fetchMySyncs().catch(() => []),
     ]);
     setSyncs(s);
+    fetchMyWrapped().then((w) => setWrapped(w?.available ? (w.semester ?? "이번 학기") : null));
     setBadges(b);
     setLibrary(card.library);
     setPicks(card.picks);
@@ -105,6 +109,10 @@ export default function MyYessur() {
     <View style={styles.screen}>
       <Stack.Screen options={{ title: "나의 옛썰" }} />
       <ScrollView contentContainerStyle={styles.container}>
+        {wrapped && (
+          <Button title={`🎁 ${wrapped} 결산 보기`} onPress={() => router.push("/wrapped")} />
+        )}
+
         {/* 9칸 카드 */}
         <View style={styles.card}>
           <View style={styles.cardHead}>

@@ -8,9 +8,9 @@ import AppIcon from "@/components/AppIcon";
 import DailyPopup from "@/components/DailyPopup";
 import HomeHotVotes from "@/components/HomeHotVotes";
 import MissionComplete, { type Claimed } from "@/components/missions/MissionComplete";
-import WelcomeBanner from "@/components/missions/WelcomeBanner";
 import BadgePopup from "@/components/BadgePopup";
-import HomeContentBanner from "@/components/HomeContentBanner";
+import FinalSurveyCard from "@/components/FinalSurveyCard";
+import HomeCarousel from "@/components/HomeCarousel";
 import QuickExplore from "@/components/QuickExplore";
 import SurveyMiniCard from "@/components/SurveyMiniCard";
 import SurveyRowCard, { isClosingSoon } from "@/components/SurveyRowCard";
@@ -226,11 +226,11 @@ export default function Home() {
         )}
       </Pressable>
 
-      {/* 웰컴 미션 배너 (미션 기간 학생만) */}
-      {data.missions && <WelcomeBanner missions={data.missions} />}
+      {/* 최종 피드백 설문: 열려 있고 안 답했을 때만, 잘 보이게 따로 (2026-11-30) */}
+      <FinalSurveyCard />
 
-      {/* 새 빙고·테스트 (홈 배너 기간만, 2026-12-01 콘텐츠 확장) */}
-      <HomeContentBanner />
+      {/* 홈 슬라이드 배너: 웰컴 미션 · 학기 결산 · 새 빙고·테스트 (2026-11-30 한 칸으로 합침) */}
+      <HomeCarousel missions={data.missions} />
 
       {/* 바로가기 4칸 (단체는 응답하지 않으니 설문 참여 없음) */}
       <View style={styles.shortcuts}>

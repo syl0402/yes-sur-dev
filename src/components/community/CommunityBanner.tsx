@@ -1,6 +1,7 @@
 // 커뮤니티 탭 맨 위 배너 넘기기 (2026-11-10 피그마 커뮤니티 시안 140:55)
 // 1장: 오늘의 질문 (매일 바뀌어서 이미지 대신 화면에서 그림. 오늘 질문이 없으면 뺀다)
-// 2장~: 디자인팀 배너 이미지 (천천히 확대됐다 돌아오는 움직임). 누르면 커뮤니티 안의 탭으로
+// 2장: 빙고·테스트 (2026-11-30, 누르면 [테스트·빙고] 탭)
+// 3장~: 디자인팀 배너 이미지 (천천히 확대됐다 돌아오는 움직임). 누르면 커뮤니티 안의 탭으로
 // 마지막: 트렌드 리포트 예고 (누르면 짧은 소개)
 // 4초마다 다음 장으로 자동으로 넘어가고, 손으로 넘기는 동안·다른 탭에 있는 동안은 멈춘다 (2026-11-10)
 // TODO(임시): 배너 이미지·연결 탭은 앱에 고정 · 운영자가 바꿀 수 있게 하려면 배너 표(DB) · 출시 후 (2026-11-10 결정)
@@ -20,6 +21,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 
+import ContentTeaserBanner from "@/components/community/ContentTeaserBanner";
 import DailyBanner, { type TodayDaily } from "@/components/community/DailyBanner";
 import ReportTeaserBanner from "@/components/community/ReportTeaserBanner";
 import { Text } from "@/components/ui/Text";
@@ -32,7 +34,7 @@ const RATIO = 240 / 389;
 const AUTO_MS = 4000;
 
 // 이미지 배너: 누르면 갈 탭 (커뮤니티 화면의 종류 탭 값)
-export type BannerTarget = "vote" | "worldcup";
+export type BannerTarget = "vote" | "worldcup" | "content";
 
 const IMAGE_BANNERS: { key: string; source: number; label: string; target: BannerTarget }[] = [
   { key: "cc", source: require("../../../assets/images/banners/cc.jpg"), label: "CC 좋다 vs 별로다", target: "vote" },
@@ -74,8 +76,8 @@ export default function CommunityBanner({ onOpenDaily, onSelect }: Props) {
     }, []),
   );
 
-  // 오늘의 질문(있을 때) + 이미지 배너 + 리포트 예고
-  const total = IMAGE_BANNERS.length + (daily ? 1 : 0) + 1;
+  // 오늘의 질문(있을 때) + 빙고·테스트 + 이미지 배너 + 리포트 예고
+  const total = IMAGE_BANNERS.length + (daily ? 1 : 0) + 2;
 
   // 이미지 배너: 6초에 걸쳐 1.08배까지 천천히 확대 → 다시 원래대로 (켄 번즈 효과)
   const [zoom] = useState(() => new Animated.Value(0));
@@ -122,6 +124,7 @@ export default function CommunityBanner({ onOpenDaily, onSelect }: Props) {
         {daily && (
           <DailyBanner daily={daily} width={width} height={height} onPress={onOpenDaily} />
         )}
+        <ContentTeaserBanner width={width} height={height} onPress={() => onSelect("content")} />
         {IMAGE_BANNERS.map((b) => (
           <Pressable key={b.key} onPress={() => onSelect(b.target)} accessibilityLabel={b.label} style={styles.imageSlide}>
             <Animated.View style={{ transform: [{ scale }] }}>
