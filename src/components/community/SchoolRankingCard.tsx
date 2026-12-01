@@ -44,7 +44,7 @@ export default function SchoolRankingCard() {
           ? `우리 학교 ${data.my_school}는 ${data.my_rank}위예요. 투표·댓글로 점수를 올려 보세요!`
           : data.my_school && !data.my_rank
             ? "우리 학교는 아직 순위에 없어요. 친구를 초대해서 같이 참여해 보세요!"
-            : "투표·댓글·오늘의 질문·월드컵에 참여하면 우리 학교 점수가 올라가요."}
+            : "투표·댓글·오늘의 질문·옛썰대전에 참여하면 우리 학교 점수가 올라가요."}
       </Text>
     </Card>
   );

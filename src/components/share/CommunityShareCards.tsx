@@ -10,6 +10,7 @@ import { View } from "react-native";
 
 import AppIcon from "@/components/AppIcon";
 import { Text } from "@/components/ui/Text";
+import TitleIcon from "@/components/wrapped/TitleIcon";
 import { worldcupIcons } from "@/constants/icons";
 import { colors } from "@/constants/theme";
 import { characterImage } from "@/lib/contents";
@@ -552,7 +553,7 @@ export function ShareWorldcup({
       tagline="너의 1위는? 옛썰에서 해 봐"
       cheerSize={140}
     >
-      <TopLine k={k} label={`옛썰 월드컵 ${data.round}`} />
+      <TopLine k={k} label={`옛썰대전 ${data.round}`} />
       <Question k={k} text={data.title} size={40} />
       <View
         style={{
@@ -941,53 +942,109 @@ export function ShareMyCard({ ref, width, data }: { ref?: ViewRef; width: number
   );
 }
 
-// ---------- 학기 결산 (2026-12-05 콘텐츠 확장) ----------
-// 스토리 세로형: "○○의 2026 2학기" · 칭호(크게) · 한 줄 · 숫자 2~3개 · 닉네임(선택)·학교
+// ---------- 학기 결산 (2026-12-11 결산 디자인 WShare.dc.html, 360 × 640 기준) ----------
+// 파랑 바탕 · 위 "YES SUR WRAPPED · 학기" + "{닉네임}의 이번 학기는" · 흰 칭호 카드(아이콘 · 이름 · 설명, 테이프, 캐릭터가 걸터앉음)
+// · 기록 3칸(가장 많이 한 활동은 연두) · "특히 ○○는 옛썰러 상위 n%였어요" · 아래 닉네임·학교 + 옛썰
 export type WrappedShare = {
-  label: string;
+  semester: string;
+  // 닉네임 또는 "나"
   heading: string;
-  emoji: string;
+  // 칭호 code (아이콘)
+  code: string;
   title: string;
   description: string;
-  stats: { value: string; label: string }[];
+  stats: { value: string; label: string; top: boolean }[];
+  topLine: string | null;
   who: string;
 };
 
+const WRAP_BASE = 360;
+
 export function ShareWrapped({ ref, width, data }: { ref?: ViewRef; width: number; data: WrappedShare }) {
-  const k = width / BASE;
+  const k = width / WRAP_BASE;
   return (
-    <Frame ref={ref} width={width} story tagline="너의 학기는? 옛썰에서 결산 받아 봐" cheerSize={110}>
-      <TopLine k={k} label={data.label} />
-      <Question k={k} text={data.heading} size={34} />
-      <View
-        style={{
-          marginTop: 32 * k,
-          paddingVertical: 34 * k,
-          paddingHorizontal: 24 * k,
-          borderRadius: 32 * k,
-          backgroundColor: colors.accent,
-          alignItems: "center",
-          gap: 10 * k,
-        }}
-      >
-        <Text style={{ fontSize: 16 * k, fontWeight: "700", color: colors.onAccentSoft }}>이번 학기 칭호</Text>
-        <Text style={{ fontSize: 64 * k, lineHeight: 76 * k }}>{data.emoji}</Text>
-        <Text style={{ fontSize: 38 * k, lineHeight: 48 * k, fontWeight: "900", color: colors.onAccent, textAlign: "center" }} numberOfLines={2}>
-          {data.title}
-        </Text>
-        <Text style={{ fontSize: 17 * k, lineHeight: 25 * k, color: colors.onAccent, textAlign: "center" }} numberOfLines={2}>
+    <View
+      ref={ref}
+      collapsable={false}
+      style={{
+        width,
+        height: (width * 16) / 9,
+        overflow: "hidden",
+        backgroundColor: colors.primary,
+        paddingTop: 34 * k,
+        paddingHorizontal: 24 * k,
+        paddingBottom: 28 * k,
+      }}
+    >
+      {/* 장식 원 두 개 */}
+      <View style={{ position: "absolute", right: -110 * k, top: -70 * k, width: 280 * k, height: 280 * k, borderRadius: 999, backgroundColor: colors.primaryStrong }} />
+      <View style={{ position: "absolute", left: -80 * k, bottom: 60 * k, width: 200 * k, height: 200 * k, borderRadius: 999, backgroundColor: colors.primaryStrong }} />
+
+      <View style={{ alignSelf: "flex-start", paddingVertical: 5 * k, paddingHorizontal: 10 * k, borderRadius: 999, backgroundColor: WHITE_14 }}>
+        <Text style={{ fontSize: 11 * k, fontWeight: "800", color: colors.accent }}>YES SUR WRAPPED · {data.semester}</Text>
+      </View>
+      <Text style={{ marginTop: 12 * k, fontSize: 22 * k, lineHeight: 30 * k, fontWeight: "800", color: colors.onPrimary }}>
+        {data.heading}의{"\n"}이번 학기는
+      </Text>
+
+      {/* 칭호 카드 */}
+      <View style={{ marginTop: 86 * k, padding: 20 * k, paddingTop: 22 * k, borderRadius: 28 * k, backgroundColor: colors.surface }}>
+        <View
+          style={{
+            position: "absolute",
+            left: 24 * k,
+            top: -12 * k,
+            width: 84 * k,
+            height: 24 * k,
+            borderRadius: 3 * k,
+            backgroundColor: colors.accent,
+            opacity: 0.65,
+            transform: [{ rotate: "-4deg" }],
+          }}
+        />
+        <Image
+          source={characterImage("cheer")}
+          style={{ position: "absolute", right: 4 * k, top: -86 * k, width: 104 * k, height: 80 * k }}
+          contentFit="contain"
+        />
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 * k }}>
+          <TitleIcon code={data.code} size={40 * k} box={56 * k} boxColor={colors.primaryFaint} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: 11 * k, fontWeight: "800", color: colors.primary }}>이번 학기 칭호</Text>
+            <Text style={{ marginTop: 2 * k, fontSize: 22 * k, lineHeight: 28 * k, fontWeight: "800", color: colors.onAccent }} numberOfLines={2}>
+              {data.title}
+            </Text>
+          </View>
+        </View>
+        <Text style={{ marginTop: 12 * k, fontSize: 13 * k, lineHeight: 20 * k, color: colors.iconStrong }} numberOfLines={2}>
           {data.description}
         </Text>
       </View>
-      <View style={{ marginTop: 20 * k, flexDirection: "row", gap: 10 * k }}>
+
+      {/* 기록 3칸 */}
+      <View style={{ marginTop: 12 * k, flexDirection: "row", gap: 8 * k }}>
         {data.stats.map((s) => (
-          <View key={s.label} style={{ flex: 1, padding: 14 * k, borderRadius: 20 * k, backgroundColor: WHITE_18 }}>
-            <Text style={{ fontSize: 26 * k, fontWeight: "900", color: colors.onPrimary }}>{s.value}</Text>
-            <Text style={{ marginTop: 4 * k, fontSize: 13 * k, color: colors.primarySoft }}>{s.label}</Text>
+          <View
+            key={s.label}
+            style={{ flex: 1, paddingVertical: 12 * k, paddingHorizontal: 10 * k, borderRadius: 18 * k, backgroundColor: s.top ? colors.accentSoft : colors.surface }}
+          >
+            <Text style={{ fontSize: 19 * k, fontWeight: "800", color: colors.onAccent }}>{s.value}</Text>
+            <Text style={{ marginTop: 1 * k, fontSize: 11 * k, color: colors.iconStrong }} numberOfLines={1}>
+              {s.label}
+            </Text>
           </View>
         ))}
       </View>
-      <Text style={{ marginTop: 14 * k, fontSize: 16 * k, fontWeight: "700", color: colors.primarySoft }}>{data.who}</Text>
-    </Frame>
+      {data.topLine && <Text style={{ marginTop: 12 * k, fontSize: 12 * k, color: colors.onPrimaryMuted }}>{data.topLine}</Text>}
+
+      {/* 아래: 닉네임·학교 + 옛썰 */}
+      <View style={{ marginTop: "auto", flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 8 * k }}>
+        <View style={{ flexShrink: 1 }}>
+          {!!data.who && <Text style={{ fontSize: 11 * k, fontWeight: "800", color: colors.onPrimary }}>{data.who}</Text>}
+          <Text style={{ marginTop: 3 * k, fontSize: 11 * k, color: colors.onPrimaryMuted }}>너는 어떤 옛썰러였어? 옛썰에서 결산 받아 봐</Text>
+        </View>
+        <Text style={{ fontSize: 20 * k, fontWeight: "800", color: colors.onPrimary }}>옛썰</Text>
+      </View>
+    </View>
   );
 }

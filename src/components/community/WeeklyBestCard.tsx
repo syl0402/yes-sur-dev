@@ -25,7 +25,7 @@ export default function WeeklyBestCard({ items }: { items: HotItem[] }) {
           <View style={styles.main}>
             <View style={styles.top}>
               <Badge
-                label={h.kind === "worldcup" ? "월드컵" : KIND_LABELS[h.kind]}
+                label={h.kind === "worldcup" ? "옛썰대전" : KIND_LABELS[h.kind]}
                 tone={h.kind === "promo" || h.kind === "worldcup" ? "accent" : "primary"}
               />
               <Text style={styles.meta}>

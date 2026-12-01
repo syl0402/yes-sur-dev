@@ -22,7 +22,7 @@ type Tab = "posts" | "comments" | "votes";
 const TARGET_LABELS: Record<CommentTarget, string> = {
   post: "글",
   daily: "오늘의 질문",
-  worldcup: "월드컵",
+  worldcup: "옛썰대전",
 };
 
 const MODERATION_LABELS: Record<Exclude<Moderation, "visible">, string> = {
@@ -44,7 +44,7 @@ function openComment(c: MyComment): (() => void) | undefined {
 // 참여 한 줄: 종류 이름 · 누르면 갈 곳 (지난 오늘의 질문은 갈 화면이 없다)
 function voteKind(v: MyVote): string {
   if (v.type === "daily") return "오늘의 질문";
-  if (v.type === "worldcup") return "월드컵";
+  if (v.type === "worldcup") return "옛썰대전";
   return v.kind ? KIND_LABELS[v.kind] : "투표";
 }
 function openVote(v: MyVote): (() => void) | undefined {
@@ -139,7 +139,7 @@ export default function MyPosts() {
 
       {tab === "comments" &&
         (comments.length === 0 ? (
-          <EmptyState title="아직 쓴 댓글이 없어요" message="글·오늘의 질문·월드컵에 댓글을 남길 수 있어요." emoji="💬" />
+          <EmptyState title="아직 쓴 댓글이 없어요" message="글·오늘의 질문·옛썰대전에 댓글을 남길 수 있어요." emoji="💬" />
         ) : (
           <Card style={rowsCard}>
             {comments.map((c, i) => (
@@ -157,7 +157,7 @@ export default function MyPosts() {
 
       {tab === "votes" &&
         (votes.length === 0 ? (
-          <EmptyState title="아직 참여한 투표가 없어요" message="커뮤니티 투표·오늘의 질문·월드컵에 참여해 보세요." emoji="🗳️" />
+          <EmptyState title="아직 참여한 투표가 없어요" message="커뮤니티 투표·오늘의 질문·옛썰대전에 참여해 보세요." emoji="🗳️" />
         ) : (
           <Card style={rowsCard}>
             {votes.map((v, i) => (

@@ -5,7 +5,8 @@ import { ActivityIndicator, Pressable, type StyleProp, StyleSheet, type ViewStyl
 import { Text } from "@/components/ui/Text";
 import { colors, fontSize, radius, spacing } from "@/constants/theme";
 
-export type ButtonVariant = "primary" | "soft" | "outline";
+// accent: 연두 바탕 + 남색 글자 (파란·남색 바탕 화면 위 주 버튼, 2026-12-11 결산)
+export type ButtonVariant = "primary" | "soft" | "outline" | "accent";
 
 type Props = {
   title: string;
@@ -23,6 +24,7 @@ const textColor: Record<ButtonVariant, string> = {
   primary: colors.onPrimary,
   soft: colors.primary,
   outline: colors.text,
+  accent: colors.onAccent,
 };
 
 export default function Button({ title, onPress, variant = "primary", small, disabled, loading, style }: Props) {
@@ -68,6 +70,9 @@ const styles = StyleSheet.create({
   },
   soft: {
     backgroundColor: colors.primarySoft,
+  },
+  accent: {
+    backgroundColor: colors.accent,
   },
   outline: {
     backgroundColor: colors.surface,

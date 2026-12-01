@@ -1,28 +1,34 @@
-// ys-100 홈 · F-201, F-702 (2026-10-31 디자인: 포인트 카드 · 바로가기 · 오늘의 질문 · 마감 임박 설문 · 2026-11-10 피그마 홈 시안: 마스코트 카드 · 바로가기 4칸 · 빠른 탐색 · 추천 설문 · 최신 & 마감 임박 · 인기 투표 · 오늘의 질문 팝업 · 2026-11-12 웰컴 미션 배너)
+// ys-100 홈 · F-201, F-702
+// 2026-12-10 홈 E안 (docs/design/yessur-home-wrapped-handoff/HANDOFF.md, 사용자 결정 12/01):
+//   포인트 카드(기존 + 안쪽 아래 웰컴 미션 줄) → 최종 피드백 카드 → 오늘의 질문 카드 → 새 소식 배너 → 추천 설문 → 마감 임박 → HOT 커뮤니티 + 설문 올리기 버튼
+//   바로가기 4칸 · 빠른 탐색 · 오늘의 질문 팝업은 뺐다 (탭과 홈 카드가 같은 일을 함)
 import { Image } from "expo-image";
 import { type Href, router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import AppIcon from "@/components/AppIcon";
-import DailyPopup from "@/components/DailyPopup";
+import DailyCard from "@/components/DailyCard";
+import HomeClosing, { pickClosing } from "@/components/HomeClosing";
 import HomeHotVotes from "@/components/HomeHotVotes";
 import MissionComplete, { type Claimed } from "@/components/missions/MissionComplete";
 import BadgePopup from "@/components/BadgePopup";
 import FinalSurveyCard from "@/components/FinalSurveyCard";
 import HomeCarousel from "@/components/HomeCarousel";
-import QuickExplore from "@/components/QuickExplore";
 import SurveyMiniCard from "@/components/SurveyMiniCard";
-import SurveyRowCard, { isClosingSoon } from "@/components/SurveyRowCard";
-import EmptyState from "@/components/ui/EmptyState";
+import Fab from "@/components/ui/Fab";
+import ProgressBar from "@/components/ui/ProgressBar";
 import SectionHeader from "@/components/ui/SectionHeader";
 import { Text } from "@/components/ui/Text";
-import { type IconName, homeIcons } from "@/constants/icons";
+import { homeIcons } from "@/constants/icons";
 import { colors, fontSize, radius, spacing } from "@/constants/theme";
 import { formatPoints } from "@/lib/format";
 import {
   type MyMissions,
+  MISSION_DAYS,
+  bannerMission,
   claimReadyMissions,
+  doneCount,
   fetchMyMissions,
   setPendingStamp,
   isMissionActive,
@@ -39,7 +45,8 @@ type HomeData = {
   balance: number;
   // 이번 주(월요일부터, 한국 시간) 모은 포인트
   weekEarned: number;
-  surveys: SurveyCard[];
+  // 마감 임박 3개 (마감일 있는 설문, 가까운 순)
+  closing: SurveyCard[];
   // 추천 설문 (설문 탭 "추천순" 위에서부터)
   recommended: SurveyCard[];
   // 관심사를 골랐는지 (웰컴 미션 "나에 대해", 2026-11-12) → 추천 설문 문구
@@ -59,22 +66,20 @@ const MASCOT = require("../../../assets/images/mascot-cheer.png");
 
 // 추천 설문 가로 줄 개수
 const HOME_SURVEY_COUNT = 5;
-// 최신 설문 & 마감 임박: 모두 4개 중 마감 임박은 최대 2개 (2026-11-10 피그마 홈 시안)
-const FRESH_COUNT = 4;
-const CLOSING_MAX = 2;
+// 포인트 카드 안 웰컴 미션 줄 높이 (이만큼 카드가 길어지고 마스코트가 위로)
+// 미션 줄이 있으면: 이번 주 줄은 빼고 카드는 이 높이, 마스코트는 MASCOT_LIFT만큼 위로 (2026-12-01 피드백: 카드가 너무 커 보임)
+const HERO_WITH_MISSION = 210;
+const MASCOT_LIFT = 48;
+// 미션 줄이 있으면 마스코트를 이만큼 줄인다 (2026-12-01 피드백: 캐릭터가 "포인트 내역" 위로 튀어나옴)
+const MASCOT_SMALL = 0.78;
+// 포인트 카드 기본 높이 (피그마 116:302)
+const HERO_HEIGHT = 217;
 
 // 관심 카테고리 설문을 앞으로 (각 묶음 안의 순서는 그대로). 관심 설문이 적으면 나머지로 채워진다
 function interestFirst(list: SurveyCard[], interests: string[]): SurveyCard[] {
   if (interests.length === 0) return list;
   const mine = list.filter((s) => interests.includes(s.category_key));
   return [...mine, ...list.filter((s) => !interests.includes(s.category_key))];
-}
-
-// 마감 임박(24시간 안) 먼저 최대 2개 → 나머지는 최근 등록 순으로 채운다
-function pickFresh(list: SurveyCard[]): SurveyCard[] {
-  const closing = sortSurveys(list.filter(isClosingSoon), "closing").slice(0, CLOSING_MAX);
-  const latest = sortSurveys(list, "latest").filter((s) => !closing.includes(s));
-  return [...closing, ...latest].slice(0, FRESH_COUNT);
 }
 
 // 이번 주 월요일 0시 (한국 시간)
@@ -110,7 +115,7 @@ async function fetchHome(): Promise<HomeData> {
     balance: typeof balance === "number" ? balance : 0,
     weekEarned: (earned ?? []).reduce((sum, r) => sum + r.amount, 0),
     // 홈은 "지금 참여할 설문"이라 내 설문은 뺀다
-    surveys: pickFresh(surveys.filter((s) => !s.mine)),
+    closing: pickClosing(surveys.filter((s) => !s.mine)),
     // 추천: 관심 카테고리 설문 먼저 → 그 안에서는 추천순(우리 학교 → 마감 가까운 순). 관심사가 없으면 추천순 그대로 (2026-11-12)
     recommended: interestFirst(sortSurveys(surveys.filter((s) => !s.mine), "recommended"), interests).slice(0, HOME_SURVEY_COUNT),
     byInterest: interests.length > 0,
@@ -188,119 +193,129 @@ export default function Home() {
     );
   }
 
+  const mission = data.missions ? bannerMission(data.missions) : null;
+  const lift = mission ? MASCOT_LIFT : 0;
+
   return (
-    <ScrollView
-      style={styles.screen}
-      contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={styles.container}
-    >
-      {/* 내 포인트 (단체는 응답·적립이 없어서 안내로 대신). 누르면 마이 탭의 포인트 내역으로 */}
-      {/* 누르면 포인트 내역 화면으로 바로 (2026-11-13 팀 제안: 마이 탭 대신) */}
-      <Pressable style={styles.hero} onPress={() => router.push(POINTS_HISTORY_HREF)} disabled={data.isOrg}>
-        {/* 오른쪽 아래: 행성(큰 원) 위에 선 마스코트 (2026-11-10 피그마 홈 시안) */}
-        <View style={styles.heroPlanet} />
-        <View style={styles.heroShadow} />
-        <Image source={MASCOT} style={styles.heroMascot} contentFit="contain" accessible={false} />
-        {data.isOrg ? (
-          <>
-            <Text style={styles.heroLabel}>단체 계정</Text>
-            <Text style={styles.heroOrg}>설문 등록·결과 확인용이에요.</Text>
-          </>
-        ) : (
-          <>
-            <Text style={styles.heroLink}>포인트 내역 ›</Text>
-            <View style={styles.heroAmount}>
-              <Text style={styles.heroLabel}>내 포인트</Text>
-              <Text style={styles.heroValue}>{formatPoints(data.balance)}</Text>
-            </View>
-            {/* 이번 주 모은 포인트 (2026-11-13: 웰컴 미션 문구 대신 원래대로. 미션은 아래 배너로) */}
-            <View style={styles.heroWeek}>
-              <AppIcon name={homeIcons.star} size={12} color={colors.accent} />
-              <Text style={styles.heroWeekText}>
-                {data.weekEarned > 0
-                  ? `이번 주 ${formatPoints(data.weekEarned)}를 모았어요`
-                  : "설문에 답하고 포인트를 모아 보세요"}
-              </Text>
-            </View>
-          </>
-        )}
-      </Pressable>
-
-      {/* 최종 피드백 설문: 열려 있고 안 답했을 때만, 잘 보이게 따로 (2026-11-30) */}
-      <FinalSurveyCard />
-
-      {/* 홈 슬라이드 배너: 웰컴 미션 · 학기 결산 · 새 빙고·테스트 (2026-11-30 한 칸으로 합침) */}
-      <HomeCarousel missions={data.missions} />
-
-      {/* 바로가기 4칸 (단체는 응답하지 않으니 설문 참여 없음) */}
-      <View style={styles.shortcuts}>
-        {!data.isOrg && (
-          <Shortcut icon={homeIcons.surveys} title="설문 참여" onPress={() => router.navigate("/surveys")} />
-        )}
-        <Shortcut icon={homeIcons.create} title="설문 등록" onPress={() => router.push("/create")} />
-        <Shortcut icon={homeIcons.data} title="데이터 허브" onPress={() => router.navigate("/data")} />
-        <Shortcut icon={homeIcons.community} title="커뮤니티" onPress={() => router.navigate("/community")} />
-      </View>
-
-      {/* 빠른 탐색: 카테고리 8칸 → 설문 탭 걸러 보기 (2026-11-10) */}
-      <QuickExplore />
-
-      {/* 추천 설문: 옆으로 넘겨 보기 (2026-11-10 피그마 홈 시안) */}
-      {data.recommended.length > 0 && (
-        <View>
-          <SectionHeader
-            title="추천 설문"
-            subtitle={data.byInterest ? "지금 당신의 관심사에 맞는 설문" : "지금 참여하기 좋은 설문"}
-            actionLabel="전체 보기"
-            onAction={() => router.navigate("/surveys")}
+    <View style={styles.screen}>
+      <ScrollView
+        style={styles.screen}
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={styles.container}
+      >
+        {/* 내 포인트 (단체는 응답·적립이 없어서 안내로 대신). 누르면 포인트 내역 */}
+        <Pressable
+          style={[styles.hero, { height: mission ? HERO_WITH_MISSION : HERO_HEIGHT }]}
+          onPress={() => router.push(POINTS_HISTORY_HREF)}
+          disabled={data.isOrg}
+        >
+          {/* 오른쪽: 행성(큰 원) 위에 선 마스코트. 미션 줄이 있으면 그만큼 위로 */}
+          <View style={[styles.heroPlanet, { bottom: -86 + lift }]} />
+          <View style={[styles.heroShadow, { bottom: 18 + lift }]} />
+          <Image
+            source={MASCOT}
+            style={[styles.heroMascot, mission && styles.heroMascotSmall, { bottom: 36 + lift }]}
+            contentFit="contain"
+            accessible={false}
           />
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.carousel}
-            contentContainerStyle={styles.carouselContent}
-          >
-            {data.recommended.map((s) => (
-              <SurveyMiniCard key={s.id} survey={s} />
-            ))}
-          </ScrollView>
-        </View>
-      )}
+          {data.isOrg ? (
+            <>
+              <Text style={styles.heroLabel}>단체 계정</Text>
+              <Text style={styles.heroOrg}>설문 등록·결과 확인용이에요.</Text>
+            </>
+          ) : (
+            <>
+              <Text style={styles.heroLink}>포인트 내역 ›</Text>
+              <View style={styles.heroAmount}>
+                <Text style={styles.heroLabel}>내 포인트</Text>
+                <Text style={styles.heroValue}>{formatPoints(data.balance)}</Text>
+              </View>
+              {!mission && (
+              <View style={styles.heroWeek}>
+                <AppIcon name={homeIcons.star} size={12} color={colors.accent} />
+                <Text style={styles.heroWeekText}>
+                  {data.weekEarned > 0
+                    ? `이번 주 ${formatPoints(data.weekEarned)}를 모았어요`
+                    : "설문에 답하고 포인트를 모아 보세요"}
+                </Text>
+              </View>
+              )}
+            </>
+          )}
+          {/* 웰컴 미션 줄 (2026-12-10 홈 E안: 배너에서 포인트 카드 안으로). 누르면 미션 화면 */}
+          {mission && data.missions && (
+            <Pressable
+              onPress={() => router.push("/missions")}
+              accessibilityLabel={`웰컴 미션 DAY ${mission.day} ${mission.title}`}
+              style={({ pressed }) => [styles.mission, pressed && styles.missionPressed]}
+            >
+              <View style={styles.missionTop}>
+                <View style={styles.missionBadge}>
+                  <Text style={styles.missionBadgeText}>미션 DAY {mission.day}</Text>
+                </View>
+                <Text style={styles.missionTitle} numberOfLines={1}>
+                  {mission.status === "done" && mission.day < MISSION_DAYS
+                    ? `내일 DAY ${mission.day + 1}이 열려요`
+                    : `${mission.title}${mission.status === "done" ? "" : ` +${formatPoints(mission.reward)}`}`}
+                </Text>
+                <Text style={styles.missionCount}>
+                  {doneCount(data.missions)} / {MISSION_DAYS}
+                </Text>
+              </View>
+              <ProgressBar value={doneCount(data.missions) / MISSION_DAYS} height={5} />
+            </Pressable>
+          )}
+        </Pressable>
 
-      {/* 오늘의 질문: 홈 카드 대신 하루 한 번 팝업 (2026-11-10). 답하면 포인트가 바뀌니 홈을 다시 불러온다 */}
-      {/* 미션 기간에는 오늘의 질문 팝업 대신 미션 화면 (2026-11-12) */}
-      <DailyPopup enabled={!data.missions} onAnswered={() => fetchHome().then(setData)} />
+        {/* 최종 피드백 설문: 열려 있고 안 답했을 때만, 잘 보이게 따로 (2026-11-30, 우리가 지울 때까지) */}
+        <FinalSurveyCard />
+
+        {/* 오늘의 질문: 홈 카드에서 바로 답하기 (2026-12-10: 팝업 대신). 답하면 포인트가 바뀌니 홈을 다시 불러온다 */}
+        <DailyCard
+          home
+          onAnswered={() => fetchHome().then(setData)}
+          onOpen={() => router.push("/community/daily")}
+        />
+
+        {/* 새 소식: 결산 · 빙고·테스트 · 친구 초대 · 월드컵 */}
+        <HomeCarousel isOrg={data.isOrg} />
+
+        {/* 추천 설문: 옆으로 넘겨 보기 */}
+        {data.recommended.length > 0 && (
+          <View>
+            <SectionHeader
+              title="추천 설문"
+              subtitle={data.byInterest ? "관심사에 맞춰 골랐어요" : "지금 참여하기 좋은 설문"}
+              actionLabel="전체 보기"
+              onAction={() => router.navigate("/surveys")}
+            />
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.carousel}
+              contentContainerStyle={styles.carouselContent}
+            >
+              {data.recommended.map((s) => (
+                <SurveyMiniCard key={s.id} survey={s} />
+              ))}
+            </ScrollView>
+          </View>
+        )}
+
+        {/* 마감 임박 3줄 (마감일 있는 설문이 없으면 숨김) */}
+        <HomeClosing surveys={data.closing} />
+
+        {/* HOT 커뮤니티 상위 3개 */}
+        <HomeHotVotes />
+      </ScrollView>
+
+      {/* 설문 올리기 (설문 탭과 같은 버튼) */}
+      <Fab onPress={() => router.push("/create")} accessibilityLabel="설문 올리기" />
+
       {claimed && <MissionComplete items={claimed.items} missions={claimed.missions} onDone={() => setClaimed(null)} />}
       {/* 미션 완료 팝업이 없을 때만 배지 팝업 */}
       {!claimed && newBadges.length > 0 && <BadgePopup badges={newBadges} onClose={() => setNewBadges([])} />}
-
-      <SectionHeader
-        title="최신 설문 & 마감 임박"
-        subtitle="놓치기 전에 참여해 보세요"
-        actionLabel="전체 보기"
-        onAction={() => router.navigate("/surveys")}
-      />
-      {data.surveys.length === 0 ? (
-        <EmptyState title="지금 참여할 수 있는 설문이 없어요" message="새 설문이 올라오면 여기에 보여요." />
-      ) : (
-        data.surveys.map((s) => <SurveyRowCard key={s.id} survey={s} />)
-      )}
-
-      {/* 취향 밸런스 인기 투표: 커뮤니티 HOT 중 투표형 (2026-11-10) */}
-      <HomeHotVotes />
-    </ScrollView>
-  );
-}
-
-// 바로가기 한 칸 (꽉 찬 파란 아이콘 + 이름, 카드 없이)
-function Shortcut({ icon, title, onPress }: { icon: IconName; title: string; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.shortcut, pressed && styles.shortcutPressed]}>
-      <View style={styles.shortcutIcon}>
-        <AppIcon name={icon} size={24} color={colors.primary} />
-      </View>
-      <Text style={styles.shortcutTitle}>{title}</Text>
-    </Pressable>
+    </View>
   );
 }
 
@@ -321,8 +336,8 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xl,
   },
   // 포인트 카드 (2026-11-10 피그마 116:302 값): 358 × 217 · 모서리 20 · 오른쪽 위 "포인트 내역" · 왼쪽 금액 · 아래 이번 주
+  // 높이는 HERO_HEIGHT (웰컴 미션 줄이 있으면 HERO_WITH_MISSION)
   hero: {
-    height: 217,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
     paddingBottom: spacing.xl,
@@ -360,6 +375,11 @@ const styles = StyleSheet.create({
     width: 164,
     height: 110,
     transform: [{ rotate: "-9.4deg" }],
+  },
+  heroMascotSmall: {
+    right: -6,
+    width: 164 * MASCOT_SMALL,
+    height: 110 * MASCOT_SMALL,
   },
   heroLink: {
     alignSelf: "flex-end",
@@ -407,32 +427,46 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },
-  // 아래 구분선까지 (피그마: 바로가기 밑 얇은 선)
-  shortcuts: {
+  // 웰컴 미션 줄: 카드 안 아래, 살짝 어두운 칸 (2026-12-10 홈 E안)
+  mission: {
+    position: "absolute",
+    left: spacing.md,
+    right: spacing.md,
+    bottom: spacing.md,
+    gap: 6,
+    paddingVertical: spacing.sm + 2,
+    paddingHorizontal: spacing.sm + 4,
+    borderRadius: radius.lg,
+    backgroundColor: colors.primaryStrong,
+  },
+  missionPressed: {
+    opacity: 0.85,
+  },
+  missionTop: {
     flexDirection: "row",
-    paddingBottom: spacing.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
+    alignItems: "center",
+    gap: spacing.sm,
   },
-  // 바로가기 (2026-11-10 피그마 145:2877 값: 아이콘 24 · 아이콘과 이름 사이 16 · 이름 13 Blue 500)
-  shortcut: {
+  missionBadge: {
+    paddingVertical: 2,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radius.pill,
+    backgroundColor: colors.accent,
+  },
+  missionBadgeText: {
+    fontSize: fontSize.caption,
+    fontWeight: "800",
+    color: colors.onAccent,
+  },
+  missionTitle: {
     flex: 1,
-    alignItems: "center",
-    paddingVertical: spacing.xs,
-    gap: spacing.md,
-  },
-  shortcutPressed: {
-    opacity: 0.5,
-  },
-  shortcutIcon: {
-    width: 48,
-    height: 48,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  shortcutTitle: {
     fontSize: fontSize.small,
-    fontWeight: "500",
-    color: colors.primary,
+    fontWeight: "700",
+    color: colors.onPrimary,
+  },
+  missionCount: {
+    fontSize: fontSize.caption,
+    fontWeight: "700",
+    color: colors.onPrimaryMuted,
   },
 });

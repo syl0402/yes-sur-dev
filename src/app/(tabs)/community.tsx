@@ -29,7 +29,7 @@ const KIND_FILTERS: { value: KindFilter; label: string }[] = [
   { value: "all", label: "전체" },
   { value: "vote", label: "투표" },
   { value: "free", label: "일반 글" },
-  { value: "worldcup", label: "월드컵" },
+  { value: "worldcup", label: "옛썰대전" },
   { value: "content", label: "테스트·빙고" },
   { value: "promo", label: "설문 홍보" },
 ];
@@ -150,7 +150,7 @@ export default function Community() {
           worldcups === null ? (
             <ActivityIndicator color={colors.primary} style={styles.loading} />
           ) : worldcups.length === 0 ? (
-            <EmptyState title="아직 월드컵이 없어요" message="곧 새 월드컵이 열려요." emoji="🏆" />
+            <EmptyState title="아직 옛썰대전이 없어요" message="곧 새 옛썰대전이 열려요." emoji="🏆" />
           ) : (
             worldcups.map((w) => <WorldcupCard key={w.id} item={w} hot={hotIds.has(`worldcup-${w.id}`)} />)
           )

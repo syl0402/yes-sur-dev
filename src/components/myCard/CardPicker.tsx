@@ -1,107 +1,225 @@
-// 칸 바꾸기 창 (2026-12-03 콘텐츠 확장 5단계): 라이브러리(내가 한 것)에서 골라 이 칸에 넣기 · 자동 추천으로 되돌리기
-import { ScrollView, StyleSheet, View } from "react-native";
+// 카드 바꾸기 시트 (2026-12-14 나의 옛썰 디자인 MQ)
+// 제목 "n번 자리에 넣을 카드" · 동그란 닫기 · 종류 칩(전체·테스트·빙고·옛썰대전·투표·배지)
+// 연파랑 바탕에 종류별 묶음 + 3열 카드. 고른 카드는 파란 테두리, 이미 앨범에 있는 카드는 파란 체크
+// 아래 고정 줄: 고른 카드 + "n번 자리 · {원래 카드} 대신" + [바꾸기] (바꾸는 방식은 서버 그대로: 다른 자리 카드를 고르면 그 자리는 자동 추천)
+import { useState } from "react";
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 
-import CardTile from "@/components/myCard/CardTile";
+import AppIcon from "@/components/AppIcon";
+import CardTile, { CardIcon } from "@/components/myCard/CardTile";
 import BottomSheet from "@/components/ui/BottomSheet";
 import Button from "@/components/ui/Button";
+import Chip from "@/components/ui/Chip";
 import { Text } from "@/components/ui/Text";
+import { myYessurIcons } from "@/constants/icons";
 import { colors, fontSize, spacing } from "@/constants/theme";
-import { KIND_TITLES, type LibraryItem, type LibraryKind } from "@/lib/myCard";
+import type { LibraryItem } from "@/lib/myCard";
+import { CARD_GROUP_TITLE, CARD_KIND_LABEL, type CardKind, cardKind } from "@/lib/myYessur";
 
-const ORDER: LibraryKind[] = ["content", "badge", "worldcup", "vote"];
-const TILE = 92;
+const ORDER: CardKind[] = ["test", "bingo", "worldcup", "vote", "badge"];
+const GAP = spacing.sm;
+const MAX_WIDTH = 430;
 
 type Props = {
   slot: number;
   library: LibraryItem[];
-  // 지금 카드에 들어 있는 카드 (다른 칸에 있으면 표시)
+  // 지금 앨범에 들어 있는 카드 (파란 체크)
   inCard: Set<string>;
   currentKey: string | null;
+  // 원래 자리 카드 이름 ("○○ 대신")
+  currentName: string | null;
   picked: boolean;
   onPick: (key: string | null) => void;
   onClose: () => void;
 };
 
-export default function CardPicker({ slot, library, inCard, currentKey, picked, onPick, onClose }: Props) {
+export default function CardPicker({ slot, library, inCard, currentKey, currentName, picked, onPick, onClose }: Props) {
+  const { width } = useWindowDimensions();
+  const [filter, setFilter] = useState<CardKind | "all">("all");
+  const [chosen, setChosen] = useState<LibraryItem | null>(null);
+  // 시트 안쪽 폭 (BottomSheet 좌우 여백 16 · 연파랑 칸 좌우 여백 16)
+  const inner = Math.min(width, MAX_WIDTH) - spacing.md * 4;
+  const tileW = (inner - GAP * 2) / 3;
+  const kinds = ORDER.filter((k) => library.some((it) => cardKind(it) === k));
+
   return (
     <BottomSheet onClose={onClose}>
-      <Text style={styles.title}>{slot + 1}번 칸에 넣을 카드</Text>
-      <Text style={styles.sub}>
-        라이브러리 {library.length}장 · 다른 칸에 있는 카드를 고르면 그 칸은 자동 추천으로 채워져요
-      </Text>
+      <View style={styles.head}>
+        <View style={styles.flex}>
+          <Text style={styles.title}>{slot + 1}번 자리에 넣을 카드</Text>
+          <Text style={styles.sub}>
+            모은 카드 {library.length}장 · <Text style={[styles.sub, styles.blue]}>파란 체크</Text>는 이미 앨범에 있어요
+          </Text>
+        </View>
+        <Pressable onPress={onClose} hitSlop={8} accessibilityLabel="닫기" style={styles.close}>
+          <AppIcon name={myYessurIcons.close} size={20} color={colors.iconStrong} />
+        </Pressable>
+      </View>
+
       {library.length === 0 ? (
-        <Text style={styles.sub}>아직 카드가 없어요. 빙고·테스트를 하거나 투표·월드컵에 참여하면 모여요.</Text>
+        <Text style={styles.sub}>아직 카드가 없어요. 빙고·테스트를 하거나 투표·옛썰대전에 참여하면 모여요.</Text>
       ) : (
-        <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
-          {ORDER.map((kind) => {
-            const items = library.filter((it) => it.kind === kind);
-            if (items.length === 0) return null;
-            return (
-              <View key={kind} style={styles.group}>
-                <Text style={styles.groupTitle}>{KIND_TITLES[kind]}</Text>
-                <View style={styles.grid}>
-                  {items.map((it) => (
-                    <View key={it.key} style={styles.cell}>
-                      <CardTile item={it} size={TILE} active={it.key === currentKey} onPress={() => onPick(it.key)} />
-                      {inCard.has(it.key) && it.key !== currentKey && <Text style={styles.inCard}>카드에 있음</Text>}
+        <>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={styles.chipRow}>
+            <Chip label="전체" selected={filter === "all"} onPress={() => setFilter("all")} />
+            {kinds.map((k) => (
+              <Chip key={k} label={CARD_KIND_LABEL[k]} selected={filter === k} onPress={() => setFilter(k)} />
+            ))}
+          </ScrollView>
+          <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
+            {kinds
+              .filter((k) => filter === "all" || filter === k)
+              .map((k) => {
+                const items = library.filter((it) => cardKind(it) === k);
+                return (
+                  <View key={k} style={styles.group}>
+                    <Text style={styles.groupTitle}>
+                      {CARD_GROUP_TITLE[k]} <Text style={styles.groupCount}>{items.length}</Text>
+                    </Text>
+                    <View style={styles.grid}>
+                      {items.map((it) => (
+                        <CardTile
+                          key={it.key}
+                          item={it}
+                          width={tileW}
+                          height={tileW * 1.12}
+                          selected={chosen?.key === it.key}
+                          checked={inCard.has(it.key)}
+                          onPress={() => setChosen(it)}
+                        />
+                      ))}
                     </View>
-                  ))}
-                </View>
-              </View>
-            );
-          })}
-        </ScrollView>
+                  </View>
+                );
+              })}
+          </ScrollView>
+        </>
       )}
-      {picked && <Button title="자동 추천으로 되돌리기" variant="outline" onPress={() => onPick(null)} style={styles.reset} />}
+
+      {/* 아래 고정 줄: 고른 카드 + 바꾸기 */}
+      {chosen ? (
+        <View style={styles.foot}>
+          <CardIcon item={chosen} size={44} />
+          <View style={styles.flex}>
+            <Text style={styles.footName} numberOfLines={1}>
+              {chosen.name}
+            </Text>
+            <Text style={styles.footSub} numberOfLines={1}>
+              {slot + 1}번 자리{currentName ? ` · ${currentName} 대신` : ""}
+            </Text>
+          </View>
+          <Button
+            title="바꾸기"
+            small
+            disabled={chosen.key === currentKey}
+            onPress={() => onPick(chosen.key)}
+          />
+        </View>
+      ) : (
+        picked && (
+          <Pressable onPress={() => onPick(null)} hitSlop={8} style={styles.reset}>
+            <Text style={styles.resetText}>자동 추천으로 되돌리기</Text>
+          </Pressable>
+        )
+      )}
     </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  title: {
+  flex: {
+    flex: 1,
+  },
+  head: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.sm,
     marginTop: spacing.md,
-    fontSize: fontSize.subtitle,
+  },
+  title: {
+    fontSize: fontSize.title,
     fontWeight: "800",
-    color: colors.text,
+    color: colors.onAccent,
   },
   sub: {
     marginTop: 4,
     fontSize: fontSize.small,
     color: colors.textMuted,
   },
+  blue: {
+    fontWeight: "800",
+    color: colors.primary,
+  },
+  close: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.surfaceMuted,
+  },
+  chipRow: {
+    flexGrow: 0,
+    marginTop: spacing.md,
+  },
+  chips: {
+    gap: spacing.sm,
+  },
   list: {
-    maxHeight: 420,
-    marginTop: spacing.sm,
+    maxHeight: 400,
+    marginTop: spacing.md,
+    marginHorizontal: -spacing.md,
+    backgroundColor: colors.primaryFaint,
   },
   listContent: {
-    gap: spacing.md,
-    paddingBottom: spacing.sm,
+    gap: spacing.lg,
+    padding: spacing.md,
   },
   group: {
-    gap: spacing.sm,
+    gap: spacing.sm + 2,
   },
   groupTitle: {
     fontSize: fontSize.label,
     fontWeight: "800",
-    color: colors.textStrong,
+    color: colors.primary,
+  },
+  groupCount: {
+    fontWeight: "700",
+    color: colors.textSubtle,
   },
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: spacing.sm,
+    gap: GAP,
   },
-  cell: {
+  foot: {
+    flexDirection: "row",
     alignItems: "center",
-    gap: 2,
-    borderRadius: 14,
-    backgroundColor: colors.primaryDeep,
-    padding: 3,
+    gap: spacing.sm + 4,
+    marginHorizontal: -spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
   },
-  inCard: {
-    fontSize: fontSize.caption - 2,
-    color: colors.onPrimaryMuted,
+  footName: {
+    fontSize: fontSize.body,
+    fontWeight: "800",
+    color: colors.onAccent,
+  },
+  footSub: {
+    fontSize: fontSize.small,
+    color: colors.textMuted,
   },
   reset: {
-    marginTop: spacing.sm,
+    alignSelf: "center",
+    marginTop: spacing.md,
+  },
+  resetText: {
+    fontSize: fontSize.small,
+    fontWeight: "600",
+    color: colors.textMuted,
+    textDecorationLine: "underline",
   },
 });
+

@@ -168,6 +168,8 @@ export const commentIcons = {
   close: "close",
   people: "people-outline",
   chat: "chatbubble-outline",
+  // 홈 오늘의 질문 BEST 댓글 좋아요 수 (2026-12-10)
+  like: "heart",
 } satisfies Record<string, IconName>;
 
 // 의견 보내기 화면 캡처 첨부 (2026-11-14 마이 탭 시안)
@@ -184,4 +186,27 @@ export const guideIcons = {
   heartOn: "heart",
   close: "close",
   bell: "notifications",
+} satisfies Record<string, IconName>;
+
+// 학기 결산 (2026-12-11 결산 디자인): 자세한 기록 6칸 · 좋아요 · 닫기
+export const wrappedIcons = {
+  responses: "list",
+  votes: "stats-chart",
+  daily: "sunny",
+  contents: "grid",
+  worldcups: "trophy",
+  comments: "chatbubble-ellipses",
+  heart: "heart",
+  close: "close",
+} satisfies Record<string, IconName>;
+
+// 나의 옛썰 · 싱크로율 (2026-12-14 나의 옛썰 디자인)
+export const myYessurIcons = {
+  share: "share-outline",
+  edit: "pencil",
+  link: "link",
+  close: "close",
+  check: "checkmark",
+  heart: "heart",
+  forward: "chevron-forward",
 } satisfies Record<string, IconName>;

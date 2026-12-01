@@ -66,7 +66,7 @@ export default function AdminWorldcupImages() {
   const remove = (c: AdminCandidate) =>
     showConfirm({
       title: `${c.name} 사진을 지울까요?`,
-      message: "월드컵 화면에서 글자로만 보여요.",
+      message: "옛썰대전 화면에서 글자로만 보여요.",
       okLabel: "지우기",
       cancelLabel: "취소",
       destructive: true,
@@ -85,7 +85,7 @@ export default function AdminWorldcupImages() {
   if (cups === undefined) {
     return (
       <View style={styles.center}>
-        <Stack.Screen options={{ title: "월드컵 사진" }} />
+        <Stack.Screen options={{ title: "옛썰대전 사진" }} />
         <ActivityIndicator color={colors.primary} />
       </View>
     );
@@ -96,14 +96,14 @@ export default function AdminWorldcupImages() {
 
   return (
     <ScrollView style={styles.screen} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.container}>
-      <Stack.Screen options={{ title: "월드컵 사진" }} />
+      <Stack.Screen options={{ title: "옛썰대전 사진" }} />
 
       <Text style={styles.hint}>
         후보마다 정사각형 사진을 올려요. 직접 찍었거나 무료로 쓸 수 있는 사진만 올려 주세요. 사진이 없는 후보는 글자로 보여요.
       </Text>
 
       {cups.length === 0 ? (
-        <EmptyState title="월드컵이 없어요" emoji="🏆" />
+        <EmptyState title="옛썰대전이 없어요" emoji="🏆" />
       ) : (
         <>
           <View style={styles.chips}>

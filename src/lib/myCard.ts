@@ -7,6 +7,8 @@ export type LibraryKind = "content" | "badge" | "worldcup" | "vote";
 export type LibraryItem = {
   key: string;
   kind: LibraryKind;
+  // 빙고·테스트는 콘텐츠 종류(bingo/test), 배지는 배지 code (2026-12-14, 서버 20261214000001 전에는 없음)
+  sub?: string | null;
   // 작은 글씨 (콘텐츠·월드컵 이름, "배지", 투표 질문)
   label: string;
   // 큰 글씨 (결과·배지·최애·"짜장파")
@@ -27,7 +29,7 @@ const AUTO_ORDER: LibraryKind[] = ["content", "badge", "worldcup", "vote"];
 export const KIND_TITLES: Record<LibraryKind, string> = {
   content: "빙고·테스트 결과",
   badge: "배지",
-  worldcup: "월드컵 최애",
+  worldcup: "옛썰대전 최애",
   vote: "투표 취향",
 };
 

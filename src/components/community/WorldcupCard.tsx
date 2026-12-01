@@ -26,7 +26,7 @@ export default function WorldcupCard({ item: w, hot }: { item: WorldcupItem; hot
     <Card onPress={open} style={[listCardStyles.card, styles.card]}>
       <View style={styles.head}>
         <View style={styles.badge}>
-          <Text style={styles.badgeText}>월드컵 {roundLabel(w.size)}</Text>
+          <Text style={styles.badgeText}>옛썰대전 {roundLabel(w.size)}</Text>
         </View>
         {hot && <Badge label="🔥 HOT" tone="hot" />}
         <Text style={styles.meta} numberOfLines={1}>

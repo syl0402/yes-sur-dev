@@ -65,6 +65,10 @@ export type HotItem = {
   comment_count: number;
   // 올린 시각 (2026-11-10 추가, 홈 NEW 표시용. 마이그레이션 전 서버에서는 없음)
   created_at?: string;
+  // 2026-12-10 홈 E안: 보기 이름 · 보기별 수(내가 투표했거나 내 글일 때만) · 내 선택. 월드컵은 해 봤을 때 1·2위 후보
+  options?: string[] | null;
+  counts?: number[] | null;
+  my_choice?: number | null;
 };
 
 export async function fetchHot(): Promise<HotItem[]> {

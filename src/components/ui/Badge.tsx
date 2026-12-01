@@ -7,7 +7,7 @@ import { StyleSheet, View } from "react-native";
 import { Text } from "@/components/ui/Text";
 import { colors, fontSize, radius } from "@/constants/theme";
 
-export type BadgeTone = "primary" | "accent" | "muted" | "danger" | "hot" | "solid" | "blue" | "lime" | "peach";
+export type BadgeTone = "primary" | "accent" | "muted" | "danger" | "hot" | "solid" | "blue" | "lime" | "peach" | "cream";
 
 const tones: Record<BadgeTone, { bg: string; fg: string }> = {
   primary: { bg: colors.primarySoft, fg: colors.primary },
@@ -21,6 +21,8 @@ const tones: Record<BadgeTone, { bg: string; fg: string }> = {
   blue: { bg: colors.pastelBlue, fg: colors.pastelBlueText },
   lime: { bg: colors.pastelLime, fg: colors.pastelLimeText },
   peach: { bg: colors.pastelPeach, fg: colors.pastelPeachText },
+  // 월드컵 (2026-12-10 홈 E안 HOT 칩)
+  cream: { bg: colors.warningSoft, fg: colors.warning },
 };
 
 export default function Badge({ label, tone = "primary", size }: { label: string; tone?: BadgeTone; size?: "sm" }) {

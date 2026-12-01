@@ -59,9 +59,9 @@ export default function PointsGuide() {
       note: `${r.streak_days ?? "-"}일 연속으로 답하면 +${p("streak_bonus")}`,
     },
     {
-      label: "커뮤니티 투표 · 월드컵",
+      label: "커뮤니티 투표 · 옛썰대전",
       value: `1번에 ${p("community_vote")}`,
-      note: `하루 ${p("community_daily_cap")}까지 · 월드컵은 처음 한 판만`,
+      note: `하루 ${p("community_daily_cap")}까지 · 옛썰대전은 처음 한 판만`,
     },
     {
       label: "내 투표 인기 보너스",

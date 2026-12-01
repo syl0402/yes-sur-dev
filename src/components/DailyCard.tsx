@@ -4,8 +4,9 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import BalanceBar, { duelPcts } from "@/components/community/BalanceBar";
 import AppIcon from "@/components/AppIcon";
+import Badge from "@/components/ui/Badge";
 import { Text } from "@/components/ui/Text";
-import { uiIcons } from "@/constants/icons";
+import { commentIcons, uiIcons } from "@/constants/icons";
 import type { PostGroup } from "@/lib/community";
 import { colors, fontSize, radius, shadow, spacing } from "@/constants/theme";
 import { errorMessage } from "@/lib/errors";
@@ -32,6 +33,9 @@ export type Daily = {
   rewarded: boolean;
   comment_count: number;
   groups: Record<GroupDim, PostGroup[]> | null;
+  // 2026-12-10 홈 E안: 참여 인원(답하기 전에도) · 좋아요 가장 많은 댓글 (서버 20261210000001 전에는 없음)
+  total?: number;
+  best_comment?: { id: number; body: string; likes: number } | null;
 };
 
 type Props = {
@@ -44,10 +48,18 @@ type Props = {
   compact?: boolean;
   // 홈 팝업 안: 그림자·"오늘의 질문" 표시 없이 (팝업 제목과 겹치지 않게, 2026-11-10)
   bare?: boolean;
+  // 홈 E안 (2026-12-10): 섹션 제목 + 포인트 칩 · TODAY 날짜 · 참여 인원 · 답하면 결과 막대 · 맨 아래 BEST 댓글 줄
+  home?: boolean;
 };
 
+// TODAY · 12월 1일 (한국 시간)
+function todayLabel(): string {
+  const d = new Date(Date.now() + 9 * 60 * 60 * 1000);
+  return `TODAY · ${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`;
+}
+
 // "오늘의 질문": A/B 중 하나 → 바로 비율 + 출석 포인트. 오늘 질문이 없으면 아무것도 그리지 않는다
-export default function DailyCard({ onAnswered, onOpen, onLoaded, compact, bare }: Props) {
+export default function DailyCard({ onAnswered, onOpen, onLoaded, compact, bare, home }: Props) {
   const [daily, setDaily] = useState<Daily | null>(null);
   const [sending, setSending] = useState(false);
   // 방금 받은 포인트 (출석 + 보너스) — 답한 직후 한 번만 보여 준다
@@ -98,6 +110,83 @@ export default function DailyCard({ onAnswered, onOpen, onLoaded, compact, bare 
   const total = (daily.a ?? 0) + (daily.b ?? 0);
   // 다음 보너스까지 남은 날
   const toBonus = daily.streak_days - (daily.streak % daily.streak_days);
+
+  if (home) {
+    const people = daily.total ?? total;
+    const best = daily.best_comment;
+    return (
+      <View style={styles.homeWrap}>
+        <View style={styles.homeHead}>
+          <Text style={styles.homeTitle}>오늘의 질문</Text>
+          {daily.rewarded && (
+            <Badge
+              label={answered ? `+${formatPoints(daily.reward)} 받음` : `답하면 +${formatPoints(daily.reward)}`}
+              tone="accent"
+            />
+          )}
+        </View>
+        <View style={styles.card}>
+          <Pressable onPress={onOpen} disabled={!onOpen} style={styles.homeBody}>
+            <View style={styles.homeTop}>
+              <Text style={styles.homeToday}>{todayLabel()}</Text>
+              {people > 0 && <Text style={styles.meta}>{people.toLocaleString()}명 참여</Text>}
+            </View>
+            <Text style={styles.question}>{daily.question}</Text>
+          </Pressable>
+          {answered ? (
+            <View style={styles.results}>
+              <BalanceBar
+                labels={[daily.option_a, daily.option_b]}
+                pcts={duelPcts(daily.a ?? 0, daily.b ?? 0)}
+                myChoice={daily.my_choice === "a" ? 0 : daily.my_choice === "b" ? 1 : null}
+                animate={earned !== null}
+              />
+              {onOpen && (
+                <Text style={styles.more} onPress={onOpen}>
+                  계열별 결과 ›
+                </Text>
+              )}
+            </View>
+          ) : (
+            <View style={styles.buttons}>
+              {(["a", "b"] as const).map((key) => (
+                <Pressable
+                  key={key}
+                  style={({ pressed }) => [styles.choice, styles.bareChoice, pressed && styles.choicePressed]}
+                  onPress={() => answer(key)}
+                  disabled={sending}
+                >
+                  <Text style={styles.choiceText}>{key === "a" ? daily.option_a : daily.option_b}</Text>
+                </Pressable>
+              ))}
+            </View>
+          )}
+          {/* 맨 아래 줄(항상): BEST 댓글 · 좋아요 · 댓글 수. 댓글이 없으면 첫 댓글 안내 */}
+          <Pressable onPress={onOpen} disabled={!onOpen} style={styles.homeFoot}>
+            {best ? (
+              <>
+                {best.likes > 0 && <Badge label="BEST" tone="blue" />}
+                <Text style={styles.homeBest} numberOfLines={1}>
+                  {best.body}
+                </Text>
+                {best.likes > 0 && (
+                  <View style={styles.streakLine}>
+                    <AppIcon name={commentIcons.like} size={12} color={colors.primary} />
+                    <Text style={styles.meta}>{best.likes}</Text>
+                  </View>
+                )}
+              </>
+            ) : (
+              <Text style={[styles.homeBest, styles.meta]} numberOfLines={1}>
+                첫 댓글을 남겨 보세요
+              </Text>
+            )}
+            <Text style={styles.homeComments}>댓글 {daily.comment_count} ›</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
 
   if (compact) {
     return (
@@ -350,6 +439,54 @@ const styles = StyleSheet.create({
   },
   compactChoice: {
     paddingVertical: spacing.sm + 2,
+  },
+  homeWrap: {
+    gap: spacing.sm,
+  },
+  homeHead: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: spacing.sm,
+  },
+  // SectionHeader 제목과 같은 값 (18 · 700 · heading)
+  homeTitle: {
+    fontSize: fontSize.subtitle,
+    lineHeight: 24,
+    fontWeight: "700",
+    color: colors.heading,
+  },
+  homeBody: {
+    gap: spacing.xs,
+  },
+  homeTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  homeToday: {
+    fontSize: fontSize.caption,
+    fontWeight: "700",
+    color: colors.primary,
+  },
+  homeFoot: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    marginTop: spacing.xs,
+    paddingTop: spacing.sm + 2,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+  homeBest: {
+    flex: 1,
+    fontSize: fontSize.small,
+    color: colors.textStrong,
+  },
+  homeComments: {
+    fontSize: fontSize.small,
+    fontWeight: "600",
+    color: colors.textMuted,
   },
   more: {
     fontSize: fontSize.small,

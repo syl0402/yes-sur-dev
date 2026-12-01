@@ -11,9 +11,15 @@ export type Sync = {
   // 같이 답한 게 적으면 null
   pct: number | null;
   min_common: number;
-  same_items?: string[];
-  diff_items?: string[];
+  // 2026-12-14: 같은 선택은 둘이 고른 답, 갈린 선택은 내 답만 (상대 답은 서버가 보내지 않음). 빙고 칸은 목록에서 빠짐
+  same_items?: SyncSame[];
+  diff_items?: SyncDiff[];
+  // 목록(get_my_syncs)에서만: 같이 고른 것 2개
+  same_top?: SyncSame[];
 };
+
+export type SyncSame = { src: string; question: string; answer: string | null };
+export type SyncDiff = { src: string; question: string; mine: string | null };
 
 export type ShareOwner = { nickname: string; is_me: boolean; sync_id: number | null };
 

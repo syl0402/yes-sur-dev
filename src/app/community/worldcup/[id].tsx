@@ -112,7 +112,7 @@ export default function WorldcupScreen() {
   if (cup === undefined) {
     return (
       <View style={styles.center}>
-        <Stack.Screen options={{ title: "월드컵" }} />
+        <Stack.Screen options={{ title: "옛썰대전" }} />
         <ActivityIndicator color={colors.primary} />
       </View>
     );
@@ -120,8 +120,8 @@ export default function WorldcupScreen() {
   if (cup === null) {
     return (
       <View style={styles.center}>
-        <Stack.Screen options={{ title: "월드컵" }} />
-        <EmptyState title="월드컵을 찾을 수 없어요" emoji="🏆" />
+        <Stack.Screen options={{ title: "옛썰대전" }} />
+        <EmptyState title="옛썰대전을 찾을 수 없어요" emoji="🏆" />
       </View>
     );
   }
@@ -209,7 +209,7 @@ export default function WorldcupScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <Stack.Screen
-          options={{ title: phase === "result" ? "월드컵 결과" : "월드컵" }}
+          options={{ title: phase === "result" ? "옛썰대전 결과" : "옛썰대전" }}
         />
 
         {phase === "intro" && (

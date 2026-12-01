@@ -52,7 +52,7 @@ export default function Onboarding() {
       body: "데이터 탭에서 계열·학년별로 나눠 보고, 첫 결과 보기는 무료예요",
       art: <ResultsArt />,
     },
-    { title: "커뮤니티에서\n같이 놀아요", body: "밸런스 게임, 골라 줘, 월드컵까지", art: <CommunityArt /> },
+    { title: "커뮤니티에서\n같이 놀아요", body: "밸런스 게임, 골라 줘, 옛썰대전까지", art: <CommunityArt /> },
   ];
   const last = page === slides.length - 1;
 

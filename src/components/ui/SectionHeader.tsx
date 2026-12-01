@@ -3,21 +3,27 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import AppIcon from "@/components/AppIcon";
 import { Text } from "@/components/ui/Text";
-import { uiIcons } from "@/constants/icons";
+import { type IconName, uiIcons } from "@/constants/icons";
 import { colors, fontSize, spacing } from "@/constants/theme";
 
 type Props = {
   title: string;
+  // 제목 앞 작은 아이콘 (예: HOT 불꽃, 2026-12-01). 색은 iconColor
+  icon?: IconName;
+  iconColor?: string;
   subtitle?: string;
   actionLabel?: string;
   onAction?: () => void;
 };
 
-export default function SectionHeader({ title, subtitle, actionLabel, onAction }: Props) {
+export default function SectionHeader({ title, subtitle, actionLabel, onAction, icon, iconColor }: Props) {
   return (
     <View style={styles.row}>
       <View style={styles.main}>
-        <Text style={styles.title}>{title}</Text>
+        <View style={styles.titleRow}>
+          {icon && <AppIcon name={icon} size={20} color={iconColor ?? colors.heading} />}
+          <Text style={styles.title}>{title}</Text>
+        </View>
         {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
       </View>
       {actionLabel && onAction ? (
@@ -38,6 +44,11 @@ const styles = StyleSheet.create({
   },
   main: {
     flex: 1,
+  },
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
   },
   title: {
     fontSize: fontSize.subtitle,
