@@ -1,5 +1,4 @@
 // 홈 "HOT 커뮤니티" (2026-12-10 홈 E안, HANDOFF.md 7번. 이전: 2026-11-10 "취향 밸런스 인기 투표" 6줄)
-// 2026-12-01 피드백(밋밋함): 테두리 대신 설문 탭 카드와 같은 그림자 (listCardStyles.card)
 // 커뮤니티 HOT(get_weekly_best)에서 투표형 상위 3개: 순위 · 종류 칩 · 질문 · 결과 막대 · "n명 참여 · 댓글 n"
 // 결과는 커뮤니티 카드와 같은 규칙: 내가 투표했을 때(또는 내 글)만. 안 했으면 "투표하고 결과 보기"
 // 보기가 3개 이상(골라 줘)이면 막대 대신 1위 한 줄. 월드컵은 해 봤으면 지금 1위 후보
@@ -13,7 +12,7 @@ import Badge, { type BadgeTone } from "@/components/ui/Badge";
 import SectionHeader from "@/components/ui/SectionHeader";
 import { Text } from "@/components/ui/Text";
 import { uiIcons } from "@/constants/icons";
-import { colors, fontSize, spacing } from "@/constants/theme";
+import { colors, fontSize, radius, shadow, spacing } from "@/constants/theme";
 import { listCardStyles } from "@/components/listCardStyles";
 import { fetchHot, type HotItem, hotHref, KIND_LABELS } from "@/lib/community";
 import { supabase } from "@/lib/supabase";
@@ -95,7 +94,7 @@ export default function HomeHotVotes() {
         actionLabel="전체 보기"
         onAction={() => router.navigate("/community")}
       />
-      <View style={[listCardStyles.card, styles.card]}>
+      <View style={styles.list}>
         {items.map((h, i) => {
           const chip = kindChip(h);
           return (
@@ -126,9 +125,16 @@ export default function HomeHotVotes() {
 }
 
 const styles = StyleSheet.create({
-  card: {
+  // 오늘의 질문 카드와 같은 테두리 상자 (2026-12-03)
+  list: {
     marginTop: spacing.sm,
+    paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    ...shadow.card,
   },
   row: {
     flexDirection: "row",

@@ -15,7 +15,7 @@ import MissionComplete, { type Claimed } from "@/components/missions/MissionComp
 import BadgePopup from "@/components/BadgePopup";
 import FinalSurveyCard from "@/components/FinalSurveyCard";
 import HomeCarousel from "@/components/HomeCarousel";
-import SurveyListCard from "@/components/SurveyListCard";
+import SurveyMiniCard from "@/components/SurveyMiniCard";
 import Fab from "@/components/ui/Fab";
 import ProgressBar from "@/components/ui/ProgressBar";
 import SectionHeader from "@/components/ui/SectionHeader";
@@ -284,7 +284,7 @@ export default function Home() {
         {/* 새 소식: 결산 · 빙고·테스트 · 친구 초대 · 월드컵 */}
         <HomeCarousel isOrg={data.isOrg} />
 
-        {/* 추천 설문: 설문 탭과 같은 카드를 옆으로 넘겨 보기 (2026-12-03) */}
+        {/* 추천 설문: 옆으로 넘겨 보기 */}
         {data.recommended.length > 0 && (
           <View>
             <SectionHeader
@@ -300,7 +300,7 @@ export default function Home() {
               contentContainerStyle={styles.carouselContent}
             >
               {data.recommended.map((s) => (
-                <SurveyListCard key={s.id} survey={s} style={styles.surveyCard} />
+                <SurveyMiniCard key={s.id} survey={s} />
               ))}
             </ScrollView>
           </View>
@@ -439,11 +439,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-  },
-  // 다음 카드가 살짝 보이는 폭. 제목 길이가 달라도 아래 줄(시간·포인트)이 맞게
-  surveyCard: {
-    width: 280,
-    justifyContent: "space-between",
   },
   // 웰컴 미션 줄: 카드 안 아래, 살짝 어두운 칸 (2026-12-10 홈 E안)
   mission: {

@@ -1,5 +1,4 @@
 // 홈 "마감 임박" (2026-12-10 홈 E안, HANDOFF.md 6번): 카드 하나에 마감 가까운 설문 3줄
-// 2026-12-01 피드백(밋밋함): 테두리 대신 설문 탭 카드와 같은 그림자 (listCardStyles.card)
 // 한 줄: 왼쪽 배지(오늘 마감 = 파랑 "오늘" · 그 뒤 = 연파랑 "D-n") · 제목 한 줄 · "설문 n분 · 응답 41/50명" · 오른쪽 포인트 칩
 // 마감일이 있는 설문이 없으면 칸 전체를 숨긴다
 import { router } from "expo-router";
@@ -9,7 +8,7 @@ import { listCardStyles } from "@/components/listCardStyles";
 import Badge from "@/components/ui/Badge";
 import SectionHeader from "@/components/ui/SectionHeader";
 import { Text } from "@/components/ui/Text";
-import { colors, fontSize, radius, spacing } from "@/constants/theme";
+import { colors, fontSize, radius, shadow, spacing } from "@/constants/theme";
 import { formatPoints } from "@/lib/format";
 import type { SurveyCard } from "@/lib/surveys";
 
@@ -42,7 +41,7 @@ export default function HomeClosing({ surveys }: { surveys: SurveyCard[] }) {
         actionLabel="전체 보기"
         onAction={() => router.navigate("/surveys")}
       />
-      <View style={[listCardStyles.card, styles.card]}>
+      <View style={styles.card}>
         {surveys.map((s, i) => {
           const left = s.closes_at ? daysLeft(s.closes_at) : 0;
           const today = left <= 0;
@@ -75,9 +74,16 @@ export default function HomeClosing({ surveys }: { surveys: SurveyCard[] }) {
 }
 
 const styles = StyleSheet.create({
+  // 오늘의 질문·HOT과 같은 테두리 상자. 줄 위아래 여백을 같게 (2026-12-03)
   card: {
     marginTop: spacing.sm,
+    paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    ...shadow.card,
   },
   row: {
     flexDirection: "row",
