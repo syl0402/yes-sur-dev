@@ -161,6 +161,9 @@ export function errorMessage(error: ErrorLike): string {
   // 인증 오류는 code에, 서버 함수 오류는 message에 코드가 온다
   const known = MESSAGES[error.code ?? ""] ?? MESSAGES[error.message ?? ""];
   if (known) return known;
+  // 사진 저장소 오류는 코드 없이 영어 문장으로 온다 (2026-12-03)
+  if (/maximum allowed size/i.test(error.message ?? "")) return "사진이 너무 커요. 10MB보다 작은 사진을 골라 주세요.";
+  if (/mime type .* not supported/i.test(error.message ?? "")) return "이 사진 형식은 올릴 수 없어요. jpg나 png 사진을 골라 주세요.";
 
   // 모르는 오류: 개발 중(__DEV__)에만 원인을 같이 보여준다. 출시 앱에는 안 보인다
   if (__DEV__) {

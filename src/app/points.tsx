@@ -107,6 +107,7 @@ export default function PointsGuide() {
 
       {/* 핵심 한 줄: 등록비는 응답 보상의 절반 → 같은 길이 설문에 2번 응답하면 내 설문 응답 1명 */}
       <View style={styles.hero}>
+        <Text style={styles.heroText}>모은 포인트로 내 설문을 올리고, 다른 학생들의 설문 결과를 열어 봐요.</Text>
         <Text style={styles.heroTitle}>응답 2번 = 내 설문 응답 1명</Text>
         <Text style={styles.heroText}>같은 길이의 설문이면, 등록비(1명당)는 응답 보상의 절반이에요.</Text>
         {balance !== null && r.price_le3 > 0 && (

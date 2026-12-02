@@ -2,7 +2,7 @@
 // 표시 알약(내 설문·카테고리·우리 학교·보상) · 남은 시간 / 제목 / #태그 / 시간 정보 · 올린 곳 + 포인트 알약
 // (2026-10-31 디자인, 태그 2026-11-07, 내 설문 표시 2026-11-10, 피그마 카드 2026-11-09)
 import { router } from "expo-router";
-import { View } from "react-native";
+import { type StyleProp, View, type ViewStyle } from "react-native";
 
 import AppIcon from "@/components/AppIcon";
 import { listCardStyles as styles } from "@/components/listCardStyles";
@@ -22,9 +22,11 @@ type Props = {
   onTagPress?: (tag: Tag) => void;
   // 미리보기 (설문 등록 ④ "응답자에게 이렇게 보여요"): 눌러도 아무 일 없음 (2026-11-13)
   preview?: boolean;
+  // 홈 추천 설문(가로 넘기기)처럼 크기를 맞출 때 (2026-12-03)
+  style?: StyleProp<ViewStyle>;
 };
 
-export default function SurveyListCard({ survey: s, onTagPress, preview }: Props) {
+export default function SurveyListCard({ survey: s, onTagPress, preview, style }: Props) {
   const timeLeft = formatTimeLeft(s.closes_at);
   const created = formatShortDate(s.created_at);
   const ago = formatAgo(s.created_at);
@@ -35,7 +37,7 @@ export default function SurveyListCard({ survey: s, onTagPress, preview }: Props
   return (
     <Card
       onPress={preview ? undefined : () => router.push({ pathname: "/survey/[id]", params: { id: String(s.id) } })}
-      style={[styles.card, s.mine && styles.mineCard]}
+      style={[styles.card, s.mine && styles.mineCard, style]}
     >
       {/* 표시 알약 · 남은 시간 / 제목 / #태그 */}
       <View style={styles.head}>

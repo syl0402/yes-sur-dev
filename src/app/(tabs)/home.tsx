@@ -15,7 +15,7 @@ import MissionComplete, { type Claimed } from "@/components/missions/MissionComp
 import BadgePopup from "@/components/BadgePopup";
 import FinalSurveyCard from "@/components/FinalSurveyCard";
 import HomeCarousel from "@/components/HomeCarousel";
-import SurveyMiniCard from "@/components/SurveyMiniCard";
+import SurveyListCard from "@/components/SurveyListCard";
 import Fab from "@/components/ui/Fab";
 import ProgressBar from "@/components/ui/ProgressBar";
 import SectionHeader from "@/components/ui/SectionHeader";
@@ -229,6 +229,10 @@ export default function Home() {
               <View style={styles.heroAmount}>
                 <Text style={styles.heroLabel}>내 포인트</Text>
                 <Text style={styles.heroValue}>{formatPoints(data.balance)}</Text>
+                {/* 어디에 쓰는지 바로 보이게 (2026-12-03 최종 피드백: 사용처를 잘 모름). 누르면 포인트 안내 */}
+                <Pressable onPress={() => router.push("/points")} hitSlop={8} style={styles.heroUse} accessibilityRole="link">
+                  <Text style={styles.heroUseText}>설문 등록·결과 열람에 써요 ›</Text>
+                </Pressable>
               </View>
               {!mission && (
               <View style={styles.heroWeek}>
@@ -280,7 +284,7 @@ export default function Home() {
         {/* 새 소식: 결산 · 빙고·테스트 · 친구 초대 · 월드컵 */}
         <HomeCarousel isOrg={data.isOrg} />
 
-        {/* 추천 설문: 옆으로 넘겨 보기 */}
+        {/* 추천 설문: 설문 탭과 같은 카드를 옆으로 넘겨 보기 (2026-12-03) */}
         {data.recommended.length > 0 && (
           <View>
             <SectionHeader
@@ -296,7 +300,7 @@ export default function Home() {
               contentContainerStyle={styles.carouselContent}
             >
               {data.recommended.map((s) => (
-                <SurveyMiniCard key={s.id} survey={s} />
+                <SurveyListCard key={s.id} survey={s} style={styles.surveyCard} />
               ))}
             </ScrollView>
           </View>
@@ -376,6 +380,15 @@ const styles = StyleSheet.create({
     height: 110,
     transform: [{ rotate: "-9.4deg" }],
   },
+  heroUse: {
+    alignSelf: "flex-start",
+  },
+  heroUseText: {
+    fontSize: fontSize.caption,
+    fontWeight: "600",
+    color: colors.onPrimary,
+    textDecorationLine: "underline",
+  },
   heroMascotSmall: {
     right: -6,
     width: 164 * MASCOT_SMALL,
@@ -426,6 +439,11 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
+  },
+  // 다음 카드가 살짝 보이는 폭. 제목 길이가 달라도 아래 줄(시간·포인트)이 맞게
+  surveyCard: {
+    width: 280,
+    justifyContent: "space-between",
   },
   // 웰컴 미션 줄: 카드 안 아래, 살짝 어두운 칸 (2026-12-10 홈 E안)
   mission: {

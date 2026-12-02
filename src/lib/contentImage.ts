@@ -6,13 +6,14 @@ import * as ImagePicker from "expo-image-picker";
 import { canPickImage } from "@/lib/nativeFeatures";
 import { supabase } from "@/lib/supabase";
 import { makeRequestId } from "@/lib/surveyDraft";
+import { shrinkWebImage } from "@/lib/webImage";
 
 const BUCKET = "content";
 
 export type PickedImage = { uri: string; mimeType: string };
 
 // 사진 한 장 고르기 (취소하면 null). square = 정사각형으로 자르기 (월드컵 후보)
-// 크기는 고르는 창의 화질 조절로 줄인다 (새 부품 없이. 저장소 한도 3MB)
+// 크기는 고르는 창의 화질 조절로 줄인다 (새 부품 없이. 저장소 한도 10MB). 웹은 shrinkWebImage로 줄인다
 export async function pickContentImage(square: boolean): Promise<PickedImage | null> {
   if (!canPickImage) return null;
   const result = await ImagePicker.launchImageLibraryAsync({
@@ -25,7 +26,7 @@ export async function pickContentImage(square: boolean): Promise<PickedImage | n
   });
   if (result.canceled || result.assets.length === 0) return null;
   const a = result.assets[0];
-  return { uri: a.uri, mimeType: a.mimeType ?? "image/jpeg" };
+  return shrinkWebImage({ uri: a.uri, mimeType: a.mimeType ?? "image/jpeg" });
 }
 
 // 올리고 경로를 돌려준다 (folder: "worldcup" 등). 실패하면 오류

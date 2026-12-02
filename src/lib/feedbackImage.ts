@@ -6,6 +6,7 @@ import * as ImagePicker from "expo-image-picker";
 import { canPickImage } from "@/lib/nativeFeatures";
 import { supabase } from "@/lib/supabase";
 import { makeRequestId } from "@/lib/surveyDraft";
+import { shrinkWebImage } from "@/lib/webImage";
 
 const BUCKET = "feedback";
 
@@ -26,7 +27,9 @@ export async function pickFeedbackImages(limit: number): Promise<PickedImage[]> 
     selectionLimit: limit,
   });
   if (result.canceled) return [];
-  return result.assets.slice(0, limit).map((a) => ({ uri: a.uri, mimeType: a.mimeType ?? "image/jpeg" }));
+  return Promise.all(
+    result.assets.slice(0, limit).map((a) => shrinkWebImage({ uri: a.uri, mimeType: a.mimeType ?? "image/jpeg" })),
+  );
 }
 
 // 올리고 경로를 돌려준다 (실패하면 오류)
