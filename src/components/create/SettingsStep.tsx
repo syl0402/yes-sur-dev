@@ -128,7 +128,7 @@ export default function SettingsStep({ draft, rules, hasSchool, isOrg, cost, bal
 
         {/* 등록비 상자: 모자라면 빨강 + 내 포인트로 가능한 최대 인원 버튼 */}
         {isOrg ? (
-          <Text style={styles.hint}>단체 계정은 테스트 기간 동안 등록비가 없어요.</Text>
+          <Text style={styles.hint}>지금은 단체 계정 등록비가 없어요.</Text>
         ) : (
           !targetBad &&
           draft.target !== "" && (

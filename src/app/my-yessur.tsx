@@ -340,7 +340,7 @@ export default function MyYessur() {
                     </Text>
                     {s.pct != null && <Hearts pct={s.pct} />}
                     <Text style={styles.friendSub} numberOfLines={1}>
-                      {s.pct == null ? "같이 더 답하면 알려 드려요" : s.same_top?.[0] ? `둘 다 ${s.same_top[0].answer}` : "같은 선택을 찾는 중이에요"}
+                      {s.pct == null ? "같이 더 답하면 알려 드려요" : s.same_top?.[0] ? `둘 다 ${s.same_top[0].answer}` : `같이 답한 ${s.common}개 중 ${s.same}개 같아요`}
                     </Text>
                   </View>
                   <Text style={styles.friendPct}>{s.pct != null ? `${s.pct}%` : "—"}</Text>
@@ -349,6 +349,7 @@ export default function MyYessur() {
             </>
           )}
           <Button title="친구 불러서 싱크로율 보기" onPress={inviteSync} />
+          <Text style={styles.sub}>연결하면 테스트·투표·오늘의 질문에서 같은 답을 골랐을 때 그 답이 서로 보여요.</Text>
         </Card>
       </ScrollView>
 

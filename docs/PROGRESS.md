@@ -321,13 +321,11 @@
 | 단체 설문 등록 무료 (`cost_survey_create_org` = 0) | `supabase/migrations/20261030000001_survey_create.sql` | Q14 기획팀 답이 오면 point_rules 값 변경 | 2026-10-30 |
 | 단체 설문은 "나만 보기" 불가 (결과 공개 조건으로 무료) | `supabase/migrations/20261030000013_org_public.sql` (트리거), `src/components/create/SettingsStep.tsx`, `src/app/survey/results.tsx`, `src/app/signup/terms.tsx`(단체 약관 문구) | Q14 기획팀 답이 오면 "나만 보기 = 유료"로 | 2026-10-30 |
 | 빈 화면 그림 (이모지) | `src/components/ui/EmptyState.tsx` | 디자인팀 마스코트(옛썰이) PNG를 받으면 그림으로 | 2026-10-31 |
-| 비공개 테스트 안내 (첫 화면 작은 글씨 · 가입 환영 화면 의견 보내기 안내) | `src/app/index.tsx` · `src/app/signup/done.tsx` | 정식 출시 때 지우기 | 2026-11-14 |
-| 친구 초대 비공개 테스트 안내 (테스터 등록돼야 설치) | `src/app/invite.tsx` | 정식 출시 때 지우기 | 2026-11-14 |
-| 테스터 안내서 (마이 → 도움, 노션 링크) | `src/app/(tabs)/my.tsx` · `src/lib/legal.ts` | 정식 출시 때 지우기 | 2026-11-14 |
 | 전체 알림을 웰컴 미션 알림 채널로 보냄 | `supabase/migrations/20261115000002_admin_notice.sql` | 정식 출시 빌드 때 "공지" 채널 새로 만들어 나누기 (새 채널은 앱 빌드 필요) | 2026-11-15 |
 | 예시 월드컵 2개 (학식 메뉴 8강, 시험 끝나면 16강) | `supabase/seed/worldcups.sql` | 기획팀이 테스트용 월드컵 목록을 주면 교체 | 2026-11-01 |
 | 탭 아이콘 (Ionicons 기본) | `src/constants/icons.ts` | 디자인팀 아이콘 확정 시 이름만 교체 (직접 그린 아이콘은 `AppIcon.tsx`) | 2026-10-29 |
 | 다크 모드 꺼 둠 (`userInterfaceStyle: "light"`) | `app.json` (JSON이라 주석 불가) | 다크 모드 디자인이 생기면 `"automatic"`으로 | 2026-10-27 |
+| 치이카와 옛썰대전 숨김 (`worldcups.hidden`) | DB `worldcups` | 저작권 허락을 확인한 뒤에만 다시 공개 (출시일이 됐다고 켜지 않음) | 2026-12-03 |
 | 학기 결산 비교 최소 인원 `wrapped_min_voters` 5 (원래 10) | DB `point_rules` | 투표·오늘의 질문에 10명 넘게 참여하는 게 흔해지면 10으로 (테스트 인원이 적어 10명 이상 질문이 0개였음) | 2026-11-30 |
 
 ## 가입·로그인 만들 때 할 일 (2026-10-26 메모)

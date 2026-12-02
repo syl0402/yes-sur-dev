@@ -95,7 +95,7 @@ export type FullResults = {
 export const FREE_REASON_LABELS: Record<NonNullable<HubPreview["free_reason"]>, string> = {
   one_question: "1문항 설문이라 무료",
   official: "옛썰 공식 설문이라 무료",
-  org: "단체 계정은 테스트 기간 무료",
+  org: "지금은 단체 계정 무료",
   welcome: "첫 열람 1회 무료",
 };
 

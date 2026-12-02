@@ -1,5 +1,5 @@
 // 친구 싱크로율 (2026-12-04 콘텐츠 확장 6단계). 서버 함수 20261204000001_friend_sync.sql
-// 링크(…?from=코드)로 연결 → 둘 다 답한 빙고·테스트·투표·오늘의 질문이 같은지 비교. 상대가 무엇을 골랐는지는 안 보여 준다
+// 링크(…?from=코드)로 연결 → 둘 다 답한 빙고·테스트·투표·오늘의 질문이 같은지 비교. 둘이 같은 답일 때만 그 답을 보여 준다 (다른 답은 서버가 안 보냄)
 import { WEB_URL } from "@/lib/contents";
 import { supabase } from "@/lib/supabase";
 
@@ -14,6 +14,8 @@ export type Sync = {
   // 2026-12-14: 같은 선택은 둘이 고른 답, 갈린 선택은 내 답만 (상대 답은 서버가 보내지 않음). 빙고 칸은 목록에서 빠짐
   same_items?: SyncSame[];
   diff_items?: SyncDiff[];
+  // false = 새 안내 전에 연결한 사이: 답과 질문 목록이 오지 않는다 (%와 개수만)
+  answers_ok?: boolean;
   // 목록(get_my_syncs)에서만: 같이 고른 것 2개
   same_top?: SyncSame[];
 };
@@ -42,7 +44,9 @@ export async function fetchShareOwner(code: string): Promise<ShareOwner | null> 
 }
 
 export async function connectSync(code: string): Promise<number> {
-  const { data, error } = await supabase.rpc("connect_sync", { p_code: code });
+  // 연결 화면에서 "같은 답은 서로 보여요" 안내를 본 뒤 부른다. 서버가 옛 버전이면(PGRST202) 코드만 보낸다
+  let { data, error } = await supabase.rpc("connect_sync", { p_code: code, p_show_answers: true });
+  if (error?.code === "PGRST202") ({ data, error } = await supabase.rpc("connect_sync", { p_code: code }));
   if (error) throw error;
   return data as number;
 }

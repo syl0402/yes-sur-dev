@@ -113,7 +113,7 @@ const MESSAGES: Record<string, string> = {
   already_reported: "이미 신고한 설문이에요. 운영자가 확인하고 있어요.",
   invalid_reason: "신고 사유를 골라 주세요.",
   survey_hidden: "신고가 접수되어 잠시 숨겨진 설문이에요.",
-  org_must_publish: "단체 설문은 테스트 기간 동안 결과를 공개하는 조건으로 무료예요.",
+  org_must_publish: "지금은 단체 설문은 결과를 공개하는 조건으로 무료예요.",
 
   // 운영자 화면 (20261031000003_admin)
   not_admin: "운영자만 볼 수 있어요.",

@@ -124,7 +124,7 @@ export default function ConfirmStep({
       {/* 등록비 */}
       <View style={styles.costBox}>
         {isOrg ? (
-          <CostLine label="등록비" value="없음 (테스트 기간 단체 무료)" />
+          <CostLine label="등록비" value="없음 (지금은 단체 무료)" />
         ) : (
           <>
             <CostLine label={`등록비 (${formatPoints(price)} × ${target}명)`} value={formatPoints(cost)} strong />

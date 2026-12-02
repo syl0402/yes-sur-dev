@@ -115,8 +115,6 @@ export default function Index() {
             이미 계정이 있어요 · <Text style={styles.loginStrong}>로그인</Text>
           </Text>
         </Pressable>
-        {/* TODO(임시): 비공개 테스트 표시 · 정식 출시 때 지우기 · 2026-11-14 테스트 시작 */}
-        <Text style={styles.beta}>지금은 비공개 테스트 중이에요</Text>
       </Animated.View>
     </View>
   );
@@ -209,11 +207,6 @@ const styles = StyleSheet.create({
   loginText: {
     fontSize: fontSize.label,
     color: colors.iconStrong,
-  },
-  beta: {
-    textAlign: "center",
-    fontSize: fontSize.caption,
-    color: colors.textSubtle,
   },
   loginStrong: {
     fontWeight: "700",

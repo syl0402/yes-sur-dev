@@ -70,6 +70,8 @@
 | `20261211000001_wrapped_v5.sql` | 결산 디자인: `get_my_wrapped` + top_pct(가장 많이 한 활동이 그 활동을 한 사람 중 상위 몇 %, 앱은 50 넘으면 숨김) | 2026-12-11 |
 | `20261212000001_home_hot.sql` | 홈 HOT 전용 `get_home_hot()`: 최근 weekly_best_days일 투표형(밸런스·나만 그래?·골라 줘)+월드컵 중 참여+댓글 많은 순 point_rules `home_hot_count`(3)개, 최소 기준 없음 (커뮤니티 HOT 기준은 그대로) | 2026-12-12 |
 | `20261213000001_rename_yessur_daejeon.sql` | 보이는 이름 "월드컵" → "옛썰대전": 웰컴 미션 worldcup_1 제목 · 배지 worldcup_5 이름·설명 (표·함수 이름은 그대로) | 2026-12-13 |
+| `20261215000001_worldcup_hidden.sql` | `worldcups.hidden` + 뷰 `visible_worldcups`(사용자용 함수가 이것을 읽음, 앞으로 이 함수들을 다시 쓸 때도) · 치이카와 숨김 | 2026-12-15 |
+| `20261216000001_sync_answers_consent.sql` | `friend_syncs.answers_ok`(새 안내를 보고 연결한 사이만 true) · `connect_sync(code, p_show_answers)` · `get_sync`는 false면 답·질문 목록을 비움 | 2026-12-16 |
 | `20261214000001_my_yessur_v2.sql` | 나의 옛썰 디자인: `my_card_library` + sub(콘텐츠 bingo/test · 배지 code) · `sync_answers_v2`(보기 이름) · `get_sync` same_items [{src, question, answer}] · diff_items [{src, question, mine}] (상대 답 안 보냄, 빙고 칸은 개수에만, 최대 50) · `get_my_syncs` + same_top(2개) | 2026-12-14 |
 | `20261204000001_friend_sync.sql` | 친구 싱크로율: `share_codes`(사람마다 공유 코드 8자, 링크 ?from=) · `friend_syncs`(한 쌍 한 줄, user_a<user_b). `get_my_share_code` · `get_share_owner(code)` · `connect_sync(code)`(나·차단 사이 불가) · `get_sync(id)`(둘 다 답한 빙고 칸·테스트 질문·투표·오늘의 질문 같은 비율, `sync_min_common`(10) 미만이면 pct null, 상대 선택 값은 주지 않음) · `get_my_syncs` · `remove_sync`. 설문 응답은 비교 안 함 | 2026-12-04 |
 | `20261203000001_my_card.sql` | 나의 옛썰 9칸 카드: `my_card_slots`(사람·칸 0~8, 사용자가 바꾼 칸만). `my_card_library(uid)`(내부용: 빙고·테스트 결과·배지·월드컵 최애·밸런스 고른 편 최근 20) · `get_my_card()` {library, picks} · `set_my_card_slot(slot, key)`(라이브러리에 있는 것만, null이면 자동으로 되돌리기, 같은 카드는 한 칸만) | 2026-12-03 |

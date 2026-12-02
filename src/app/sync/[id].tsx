@@ -227,6 +227,12 @@ export default function SyncScreen() {
           </Card>
         )}
 
+        {enough && sync.answers_ok === false && (
+          <Text style={styles.cardNote}>
+            예전에 연결한 사이라 %와 개수만 보여요. 연결을 끊고 새 링크로 다시 연결하면 같은 선택도 볼 수 있어요.
+          </Text>
+        )}
+
         <Pressable onPress={disconnect} hitSlop={8} style={styles.disconnect}>
           <Text style={styles.disconnectText}>{gwaWa(friend)} 연결 끊기</Text>
         </Pressable>

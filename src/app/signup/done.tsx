@@ -115,10 +115,10 @@ export default function SignupDone() {
       )}
 
       <View style={styles.spacer} />
-      {/* TODO(임시): 비공개 테스트 안내 · 정식 출시 때 지우기 · 2026-11-14 테스트 시작 */}
+      {/* 의견 보내기 안내 */}
       <View style={styles.beta}>
         <Text style={styles.betaText}>
-          지금은 테스트 기간이라 불편한 점이 있을 수 있어요. 오류나 바라는 점은{" "}
+          쓰다가 불편한 점이나 바라는 점은{" "}
           <Text
             style={styles.betaLink}
             onPress={() => router.push({ pathname: "/feedback", params: { from: "가입 환영" } })}

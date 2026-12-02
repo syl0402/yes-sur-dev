@@ -71,7 +71,7 @@ export default function SyncJoin() {
         <Text style={styles.heart}>💙</Text>
         <Text style={styles.title}>{owner.nickname}님이 싱크로율을 보자고 해요</Text>
         <Text style={styles.desc}>
-          둘 다 답한 빙고·테스트, 커뮤니티 투표, 오늘의 질문 중 같은 선택이 몇 개인지 보여 줘요. 상대가 무엇을 골랐는지는 보이지 않아요.
+          둘 다 답한 빙고·테스트, 커뮤니티 투표, 오늘의 질문 중 같은 선택이 몇 개인지 보여 줘요. 테스트·투표·오늘의 질문에서 둘이 같은 답을 골랐으면 그 답도 서로 보여요. 다르게 고른 답과 빙고 칸의 내용은 보내지 않지만, 보기가 둘뿐이면 짐작할 수 있어요.
         </Text>
         <Button
           title={owner.sync_id ? "싱크로율 보기" : `${owner.nickname}님과 연결하기`}
